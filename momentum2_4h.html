@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>⚡ Momentum MF2-4h — Dragon Command Center</title>
+<script src="/shared_header.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #0d1117;
+  color: #e6edf3;
+  min-height: 100vh;
+}
+
+.content { padding: 24px 28px; max-width: 1500px; margin: 0 auto; }
+
+/* ── Page header ──────────────────────────────────────────── */
+.page-title {
+  font-size: 20px; font-weight: 700; margin-bottom: 4px;
+  display: flex; align-items: center; gap: 10px;
+}
+.page-sub { color: #8b949e; font-size: 13px; margin-bottom: 24px; }
+
+/* ── Main status card ─────────────────────────────────────── */
+.status-card {
+  border-radius: 12px; padding: 28px 32px;
+  margin-bottom: 24px;
+  border: 2px solid #7e57c2;
+  background: #161b22;
+  box-shadow: 0 0 32px rgba(126,87,194,.12);
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  gap: 24px;
+  align-items: center;
+}
+
+.state-block { text-align: center; }
+.state-lbl { font-size: .68rem; color: #8b949e; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 10px; }
+.state-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em;
+  padding: 10px 24px; border-radius: 50px;
+  border: 2px solid #7e57c2; color: #7e57c2; background: rgba(126,87,194,.08);
+}
+.state-dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; animation: pulse-violet 1.4s ease-in-out infinite; }
+@keyframes pulse-violet { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* ── Confidence gauge ─────────────────────────────────────── */
+.gauge-block { text-align: center; }
+.gauge-lbl { font-size: .68rem; color: #8b949e; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 10px; }
+.gauge-bar-wrap {
+  position: relative; height: 14px; border-radius: 7px;
+  background: linear-gradient(90deg, #ff4444 0%, #30363d 48%, #30363d 52%, #00e676 100%);
+  margin-bottom: 8px;
+}
+.gauge-needle {
+  position: absolute; top: -4px; width: 3px; height: 22px;
+  background: #fff; border-radius: 2px; transition: left .3s ease;
+  box-shadow: 0 0 6px rgba(255,255,255,.6);
+}
+.gauge-readout { font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gauge-sub { font-size: .72rem; color: #8b949e; margin-top: 4px; }
+.predicted-pill {
+  display: inline-block; margin-top: 8px; font-size: .72rem; font-weight: 700;
+  padding: 4px 12px; border-radius: 20px;
+}
+.predicted-pill.up   { color: #00e676; background: rgba(0,230,118,.1);  border: 1px solid rgba(0,230,118,.3); }
+.predicted-pill.down { color: #ff4444; background: rgba(255,68,68,.1);  border: 1px solid rgba(255,68,68,.3); }
+.predicted-pill.none { color: #8b949e; background: rgba(139,148,158,.08); border: 1px solid #30363d; }
+
+.timer-block { text-align: center; }
+.timer-lbl { font-size: .68rem; color: #8b949e; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 8px; }
+.timer-main {
+  font-size: 2.4rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  letter-spacing: .04em; color: #58a6ff;
+}
+.timer-sub { font-size: .72rem; color: #8b949e; margin-top: 4px; }
+.early-gate {
+  margin-top: 8px; font-size: .72rem;
+  padding: 4px 12px; border-radius: 20px; display: inline-block;
+}
+.early-gate.open  { color: #7e57c2; background: rgba(126,87,194,.1); border: 1px solid rgba(126,87,194,.3); }
+.early-gate.closed{ color: #8b949e; background: rgba(139,148,158,.08); border: 1px solid #30363d; }
+
+/* ── Stats row ────────────────────────────────────────────── */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.stat-box {
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 8px; padding: 14px 16px;
+}
+.stat-box .lbl { font-size: 11px; color: #8b949e; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+.stat-box .val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.val-green  { color: #00e676; }
+.val-red    { color: #ff4444; }
+.val-blue   { color: #58a6ff; }
+.val-amber  { color: #ff8c00; }
+.val-purple { color: #7e57c2; }
+.val-muted  { color: #8b949e; }
+
+/* ── Strategy logic card ─────────────────────────────────── */
+.info-card {
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 10px; margin-bottom: 24px; overflow: hidden;
+}
+.info-card-head {
+  padding: 14px 18px; border-bottom: 1px solid #30363d;
+  font-size: 13px; font-weight: 700; color: #e6edf3;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.info-card-body { padding: 18px 20px; }
+
+.logic-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+}
+.logic-box {
+  padding: 14px 16px; border-radius: 8px;
+  border: 1px solid rgba(126,87,194,.3); background: rgba(126,87,194,.05);
+}
+.logic-title {
+  font-size: 12px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .08em; margin-bottom: 10px; color: #7e57c2;
+}
+.logic-row {
+  display: flex; align-items: flex-start; gap: 8px;
+  font-size: 12.5px; color: #8b949e; margin-bottom: 6px; line-height: 1.5;
+}
+.logic-row b { color: #e6edf3; }
+.logic-row:last-child { margin-bottom: 0; }
+
+.timing-box {
+  margin-top: 16px; padding: 12px 16px;
+  border-radius: 8px; background: rgba(88,166,255,.05);
+  border: 1px solid rgba(88,166,255,.2);
+}
+.timing-title { font-size: 12px; font-weight: 700; color: #58a6ff; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .08em; }
+.timing-row { font-size: 12.5px; color: #8b949e; margin-bottom: 4px; }
+.timing-row b { color: #e6edf3; }
+
+/* ── Trade log table ─────────────────────────────────────── */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead th {
+  padding: 9px 10px; text-align: left; font-size: 10.5px;
+  font-weight: 600; color: #8b949e; text-transform: uppercase;
+  letter-spacing: .05em; border-bottom: 1px solid #30363d;
+  white-space: nowrap; background: #0d1117;
+}
+tbody tr { border-bottom: 1px solid #21262d; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: rgba(255,255,255,.03); }
+tbody td { padding: 7px 10px; vertical-align: middle; white-space: nowrap; }
+
+.no-data { padding: 40px; text-align: center; color: #8b949e; font-size: 13px; }
+
+/* ── Badges ──────────────────────────────────────────────── */
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  font-size: 10.5px; font-weight: 700; letter-spacing: .03em;
+}
+.badge-up      { background: rgba(0,230,118,.12); color: #00e676; border: 1px solid rgba(0,230,118,.3); }
+.badge-down    { background: rgba(255,68,68,.12); color: #ff4444; border: 1px solid rgba(255,68,68,.3); }
+.badge-skip    { background: rgba(139,148,158,.1); color: #8b949e; border: 1px solid #30363d; }
+.badge-win     { background: rgba(0,230,118,.15); color: #00e676; }
+.badge-loss    { background: rgba(255,68,68,.15);  color: #ff4444; }
+.badge-pend    { background: rgba(139,148,158,.1); color: #8b949e; }
+.badge-green   { background: rgba(0,230,118,.1);  color: #00e676; border: 1px solid rgba(0,230,118,.25); }
+.badge-red     { background: rgba(255,68,68,.1);   color: #ff4444; border: 1px solid rgba(255,68,68,.25); }
+.badge-phase-early    { background: rgba(126,87,194,.12); color: #7e57c2; border: 1px solid rgba(126,87,194,.3); }
+.badge-phase-fallback { background: rgba(255,140,0,.1);    color: #ff8c00; border: 1px solid rgba(255,140,0,.3); }
+.badge-phase-skip     { background: rgba(139,148,158,.1);  color: #8b949e; border: 1px solid #30363d; }
+.confirm-yes { color: #00e676; font-weight: 700; }
+.confirm-no  { color: #ff4444; font-weight: 700; }
+.confirm-na  { color: #8b949e; }
+
+.price-mono { font-variant-numeric: tabular-nums; font-size: 11.5px; color: #8b949e; }
+.ts-cell    { font-size: 11px; color: #8b949e; }
+.pnl-pos { color: #00e676; font-weight: 600; }
+.pnl-neg { color: #ff4444; font-weight: 600; }
+
+/* ── Live flash ───────────────────────────────────────────── */
+@keyframes flash-row {
+  0%   { background: rgba(126,87,194,.22); }
+  100% { background: transparent; }
+}
+.flash { animation: flash-row .8s ease-out; }
+</style>
+</head>
+<body>
+
+<div class="content">
+
+  <div class="page-title">⚡ Momentum MF2-4h <span style="font-size:14px;font-weight:400;color:#8b949e;">Pure Continuation • 4h • Predictive Early Entry</span></div>
+  <div class="page-sub">Always betting — UP on green candles, DOWN on red, every single 4-hour bar, no skips. Same ideology as MF2 (5m): estimates a "green probability" from Polymarket's own current-bar market price ~30s before each candle closes and, when confident, enters before the next Polymarket slot even opens. Falls back to the actual closed-candle color otherwise.</div>
+
+  <!-- ── Status card ── -->
+  <div class="status-card" id="statusCard">
+    <div class="state-block">
+      <div class="state-lbl">Bot State</div>
+      <div class="state-badge">
+        <div class="state-dot"></div>
+        <span>ACTIVE</span>
+      </div>
+      <div style="margin-top:10px;font-size:.72rem;color:#8b949e">Last candle: <b id="lastColorText" style="color:#e6edf3">—</b></div>
+    </div>
+
+    <div class="gauge-block">
+      <div class="gauge-lbl">Live Green Probability</div>
+      <div class="gauge-bar-wrap">
+        <div class="gauge-needle" id="gaugeNeedle" style="left:50%"></div>
+      </div>
+      <div class="gauge-readout" id="gaugeReadout">p_green = —</div>
+      <div class="gauge-sub" id="gaugeSub">Waiting for next early check…</div>
+      <div class="predicted-pill none" id="predictedPill">No prediction yet</div>
+    </div>
+
+    <div class="timer-block">
+      <div class="timer-lbl">Next Polymarket Slot</div>
+      <div class="timer-main" id="slotTimer">—:——</div>
+      <div class="timer-sub" id="slotLabel">Loading…</div>
+      <div class="early-gate closed" id="earlyGate">Early check window closed</div>
+    </div>
+  </div>
+
+  <!-- ── Stats row ── -->
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="lbl">Total Bets</div>
+      <div class="val val-blue" id="statBets">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Early Bets</div>
+      <div class="val val-purple" id="statEarly">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Fallback Bets</div>
+      <div class="val val-amber" id="statFallback">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Low-Conf Skips</div>
+      <div class="val val-muted" id="statLowConf">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Prediction Accuracy</div>
+      <div class="val" id="statAccuracy">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Wins / Losses</div>
+      <div class="val" id="statWinLoss">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Live WR</div>
+      <div class="val" id="statWR">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Pending</div>
+      <div class="val val-amber" id="statPending">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Paper PnL</div>
+      <div class="val" id="statPnl">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Avg Secs Into Window</div>
+      <div class="val val-muted" id="statAvgSecs">—</div>
+    </div>
+  </div>
+
+  <!-- ── Strategy rules ── -->
+  <div class="info-card">
+    <div class="info-card-head">
+      Strategy Logic
+      <span style="font-size:11px;color:#8b949e;font-weight:400">MF2-4h · 4h · UP + DOWN, predictive early entry</span>
+    </div>
+    <div class="info-card-body">
+      <div class="logic-grid">
+        <div class="logic-box">
+          <div class="logic-title">⚡ Early check (last 30s of the bar)</div>
+          <div class="logic-row">🎰 <span>Reads Polymarket's own price for the <b>current</b> (about-to-close) 4h bar's market — that market has been trading on real order flow for ~3h59m, so its price is a far better-calibrated "will this candle close green" probability than anything we could compute locally.</span></div>
+          <div class="logic-row">📈📉 <span>If that market's implied probability is confident enough (≥ threshold either direction) → bet early, ~10s before the next Polymarket slot opens.</span></div>
+          <div class="logic-row">🧮 <span>Fallback only: if that market's price can't be fetched, falls back to a local price-displacement-from-open estimate.</span></div>
+          <div class="logic-row">➖ <span>Still ambiguous → no early bet (<b>SKIP_LOW_CONFIDENCE</b>) → falls through to bar close.</span></div>
+        </div>
+        <div class="logic-box">
+          <div class="logic-title">⏱ Bar close — fallback / confirmation</div>
+          <div class="logic-row">✅ <span>An early bet was already placed → just patch in the actual color and whether the prediction was <b>confirmed</b>. No second bet.</span></div>
+          <div class="logic-row">🔄 <span>No early bet was placed → bet on the <b>actual closed-candle color</b>, UP or DOWN. MF2-4h never skips a slot.</span></div>
+        </div>
+      </div>
+      <div class="timing-box">
+        <div class="timing-title">⏱ Timing Gate</div>
+        <div class="timing-row">Early check fires <b>30s before bar close</b> (same lead time as MF2 5m — it doesn't scale with candle length, it exists to give the entry fetch enough wall-clock time) — entries can land with a <b>negative</b> seconds-into-window, meaning they were placed before the market even opened.</div>
+        <div class="timing-row">Entry fetches retry until the slug goes live or <b id="entryWindowDisplay">60s</b> after the slot opens, whichever comes first.</div>
+        <div class="timing-row" style="margin-top:6px">Win/Loss is determined at slot close (T+4h) via Polymarket resolution API. Paper stake: <b id="flatStakeDisplay">$10</b> per bet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Trade log ── -->
+  <div class="info-card">
+    <div class="info-card-head">
+      Trade Log
+      <span style="font-size:11px;color:#8b949e;font-weight:400" id="tradeCount">Loading…</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Time (UTC)</th>
+            <th>Phase</th>
+            <th>Slot</th>
+            <th>p_green</th>
+            <th>Source</th>
+            <th>Current-Bar Mkt Up/Dn</th>
+            <th>Predicted</th>
+            <th>Actual</th>
+            <th>Confirmed</th>
+            <th>Direction (bet)</th>
+            <th>PM Entry</th>
+            <th>Entry Mkt Up/Dn</th>
+            <th>Secs In</th>
+            <th>Outcome</th>
+            <th>PnL</th>
+          </tr>
+        </thead>
+        <tbody id="tradeBody">
+          <tr><td colspan="16" class="no-data">Loading trades…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<script>
+const PERIOD               = 14400;  // seconds — match server _MOMENTUM_PERIOD_TF["4h"]
+const ENTRY_WINDOW         = 60;   // seconds — match server MF2_ENTRY_WINDOW
+const EARLY_LEAD_SECONDS   = 30;   // seconds before close — match server _MF2_EARLY_LEAD_SECONDS
+const EARLY_CHECK_OFFSET   = PERIOD - EARLY_LEAD_SECONDS;
+
+document.getElementById('entryWindowDisplay').textContent = ENTRY_WINDOW + 's';
+
+// ── Countdown timer ──────────────────────────────────────────────────────────
+function fmtCountdown(secs) {
+  const hh = Math.floor(secs / 3600);
+  const mm = Math.floor((secs % 3600) / 60);
+  const ss = String(secs % 60).padStart(2, '0');
+  return hh > 0 ? `${hh}:${String(mm).padStart(2,'0')}:${ss}` : `${mm}:${ss}`;
+}
+
+function updateTimer() {
+  const now        = Math.floor(Date.now() / 1000);
+  const slotStart  = Math.ceil(now / PERIOD) * PERIOD;
+  const secsToSlot = slotStart - now;
+
+  document.getElementById('slotTimer').textContent = fmtCountdown(secsToSlot);
+
+  const gate = document.getElementById('earlyGate');
+  const secondsIntoCurrentBar = now % PERIOD;
+  if (secondsIntoCurrentBar >= EARLY_CHECK_OFFSET) {
+    const secsLeft = PERIOD - secondsIntoCurrentBar;
+    gate.className = 'early-gate open';
+    gate.textContent = `Early-check window open (${secsLeft}s to bar close)`;
+  } else {
+    gate.className = 'early-gate closed';
+    gate.textContent = 'Early-check window closed';
+  }
+
+  const label = document.getElementById('slotLabel');
+  const d = new Date(slotStart * 1000);
+  label.textContent = `Opens at ${d.toUTCString().slice(17, 22)} UTC`;
+}
+
+setInterval(updateTimer, 1000);
+updateTimer();
+
+// ── Confidence gauge ─────────────────────────────────────────────────────────
+function applyGauge(pGreen, predicted, source) {
+  const needle  = document.getElementById('gaugeNeedle');
+  const readout = document.getElementById('gaugeReadout');
+  const sub     = document.getElementById('gaugeSub');
+  const pill    = document.getElementById('predictedPill');
+
+  if (pGreen === null || pGreen === undefined) {
+    readout.textContent = 'p_green = —';
+    return;
+  }
+  needle.style.left = (pGreen * 100).toFixed(1) + '%';
+  readout.textContent = `p_green = ${pGreen.toFixed(3)}`;
+  const lean = pGreen >= 0.5 ? 'Leaning GREEN (continuation UP)' : 'Leaning RED (continuation DOWN)';
+  const srcLabel = source === 'polymarket' ? ' — via Polymarket' : source === 'displacement_fallback' ? ' — via local fallback' : '';
+  sub.textContent = lean + srcLabel;
+
+  if (predicted === 'UP') {
+    pill.className = 'predicted-pill up';
+    pill.textContent = '▲ Predicted UP — early entry';
+  } else if (predicted === 'DOWN') {
+    pill.className = 'predicted-pill down';
+    pill.textContent = '▼ Predicted DOWN — early entry';
+  } else {
+    pill.className = 'predicted-pill none';
+    pill.textContent = 'Ambiguous — no early bet, awaiting bar close';
+  }
+}
+
+function applyLastColor(color) {
+  const el = document.getElementById('lastColorText');
+  if (!el || !color) return;
+  el.textContent = color === 'green' ? '🟢 GREEN' : '🔴 RED';
+}
+
+function applyStats(s) {
+  document.getElementById('statBets').textContent       = s.total_bets ?? '—';
+  document.getElementById('statEarly').textContent      = s.early_bets ?? '—';
+  document.getElementById('statFallback').textContent   = s.fallback_bets ?? '—';
+  document.getElementById('statLowConf').textContent    = s.low_confidence_skips ?? '—';
+  document.getElementById('statPending').textContent    = s.pending ?? '—';
+
+  const accEl = document.getElementById('statAccuracy');
+  if (s.prediction_accuracy !== null && s.prediction_accuracy !== undefined) {
+    accEl.textContent = s.prediction_accuracy.toFixed(1) + '%';
+    accEl.className = 'val ' + (s.prediction_accuracy >= 55 ? 'val-green' : s.prediction_accuracy >= 50 ? 'val-amber' : 'val-red');
+  } else {
+    accEl.textContent = '—'; accEl.className = 'val val-muted';
+  }
+
+  document.getElementById('statWinLoss').textContent = `${s.wins ?? 0} / ${s.losses ?? 0}`;
+
+  const wrEl = document.getElementById('statWR');
+  if (s.live_wr !== null && s.live_wr !== undefined) {
+    wrEl.textContent = s.live_wr.toFixed(1) + '%';
+    wrEl.className = 'val ' + (s.live_wr >= 55 ? 'val-green' : s.live_wr >= 50 ? 'val-amber' : 'val-red');
+  } else {
+    wrEl.textContent = '—'; wrEl.className = 'val val-muted';
+  }
+
+  const pnl   = s.total_pnl ?? 0;
+  const pnlEl = document.getElementById('statPnl');
+  pnlEl.textContent = (pnl >= 0 ? '+' : '') + '$' + pnl.toFixed(2);
+  pnlEl.className   = 'val ' + (pnl > 0 ? 'val-green' : pnl < 0 ? 'val-red' : 'val-muted');
+
+  const avgSecs = s.avg_seconds_into_window;
+  document.getElementById('statAvgSecs').textContent = (avgSecs !== null && avgSecs !== undefined) ? avgSecs + 's' : '—';
+
+  if (s.last_color) applyLastColor(s.last_color);
+  applyGauge(s.last_p_green, s.last_predicted, s.last_p_green_source);
+}
+
+// ── Trade table ──────────────────────────────────────────────────────────────
+function fmtTs(ts) {
+  const d = new Date(ts * 1000);
+  const mo = String(d.getUTCMonth()+1).padStart(2,'0');
+  const dd = String(d.getUTCDate()).padStart(2,'0');
+  const hh = String(d.getUTCHours()).padStart(2,'0');
+  const mm = String(d.getUTCMinutes()).padStart(2,'0');
+  const ss = String(d.getUTCSeconds()).padStart(2,'0');
+  return `${mo}-${dd} ${hh}:${mm}:${ss}`;
+}
+
+function dirBadge(dir) {
+  if (dir === 'UP')   return '<span class="badge badge-up">▲ UP</span>';
+  if (dir === 'DOWN') return '<span class="badge badge-down">▼ DOWN</span>';
+  return '<span class="badge badge-skip">—</span>';
+}
+
+function phaseBadge(phase) {
+  if (phase === 'EARLY')    return '<span class="badge badge-phase-early">EARLY</span>';
+  if (phase === 'FALLBACK') return '<span class="badge badge-phase-fallback">FALLBACK</span>';
+  return '<span class="badge badge-phase-skip">SKIP LOW-CONF</span>';
+}
+
+function renderTrades(trades) {
+  const tbody = document.getElementById('tradeBody');
+  document.getElementById('tradeCount').textContent =
+    `${trades.length} row${trades.length === 1 ? '' : 's'}`;
+
+  if (!trades.length) {
+    tbody.innerHTML = '<tr><td colspan="16" class="no-data">No trades logged yet. Waiting for the next early check or bar close.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = trades.map((t, i) => {
+    const isBet = t.direction !== null;
+
+    let outcomeBadge = '<span class="badge badge-skip">—</span>';
+    if (isBet) {
+      if (t.outcome === 'WIN')  outcomeBadge = '<span class="badge badge-win">WIN</span>';
+      else if (t.outcome === 'LOSS') outcomeBadge = '<span class="badge badge-loss">LOSS</span>';
+      else outcomeBadge = '<span class="badge badge-pend">PEND</span>';
+    }
+
+    let confirmCell = '<span class="confirm-na">n/a</span>';
+    if (t.confirmed === 1) confirmCell = '<span class="confirm-yes">✓ YES</span>';
+    else if (t.confirmed === 0) confirmCell = '<span class="confirm-no">✗ NO</span>';
+
+    const actualBadge = t.actual_color
+      ? (t.actual_color === 'green' ? '<span class="badge badge-green">🟢</span>' : '<span class="badge badge-red">🔴</span>')
+      : '<span class="badge badge-skip">—</span>';
+
+    const predictedBadge = t.predicted_direction ? dirBadge(t.predicted_direction) : '<span class="badge badge-skip">—</span>';
+
+    const pGreen = t.p_green != null ? t.p_green.toFixed(3) : '—';
+    const entry  = t.entry_price  != null ? t.entry_price.toFixed(3)  : '—';
+    const secsIn = t.seconds_into_window != null ? t.seconds_into_window + 's' : '—';
+
+    const sourceTag = t.p_green_source === 'polymarket'
+      ? '<span class="badge badge-phase-early">Polymarket</span>'
+      : t.p_green_source === 'displacement_fallback'
+        ? '<span class="badge badge-phase-fallback">local fallback</span>'
+        : '<span class="badge badge-skip">—</span>';
+
+    const marketUpDn = (t.market_up_price != null && t.market_dn_price != null)
+      ? `<span class="price-mono">${t.market_up_price.toFixed(3)} / ${t.market_dn_price.toFixed(3)}</span>`
+      : '—';
+
+    const entryUpDn = (t.up_price != null && t.dn_price != null)
+      ? `<span class="price-mono">${t.up_price.toFixed(3)} / ${t.dn_price.toFixed(3)}</span>`
+      : '—';
+
+    let slotCell = '—';
+    if (t.slot_start != null) {
+      const d  = new Date(t.slot_start * 1000);
+      const hh = String(d.getUTCHours()).padStart(2, '0');
+      const mm = String(d.getUTCMinutes()).padStart(2, '0');
+      slotCell = `<span class="price-mono" style="color:#e6edf3">${hh}:${mm}</span>`;
+    }
+
+    let pnlCell = '—';
+    if (t.pnl_flat != null) {
+      const sign = t.pnl_flat >= 0 ? '+' : '';
+      const cls  = t.pnl_flat > 0 ? 'pnl-pos' : t.pnl_flat < 0 ? 'pnl-neg' : '';
+      pnlCell = `<span class="${cls}">${sign}$${t.pnl_flat.toFixed(2)}</span>`;
+    }
+
+    return `<tr>
+      <td class="ts-cell">${trades.length - i}</td>
+      <td class="ts-cell">${fmtTs(t.ts)}</td>
+      <td>${phaseBadge(t.phase)}</td>
+      <td>${slotCell}</td>
+      <td class="price-mono">${pGreen}</td>
+      <td>${sourceTag}</td>
+      <td>${marketUpDn}</td>
+      <td>${predictedBadge}</td>
+      <td>${actualBadge}</td>
+      <td>${confirmCell}</td>
+      <td>${dirBadge(t.direction)}</td>
+      <td class="price-mono">${entry}</td>
+      <td>${entryUpDn}</td>
+      <td class="price-mono">${secsIn}</td>
+      <td>${outcomeBadge}</td>
+      <td>${pnlCell}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── API polling ──────────────────────────────────────────────────────────────
+async function fetchStats() {
+  try {
+    const r = await fetch('/api/momentum2/4h/stats');
+    if (r.ok) applyStats(await r.json());
+  } catch (_) {}
+}
+
+async function fetchTrades() {
+  try {
+    const r = await fetch('/api/momentum2/4h?limit=200');
+    if (r.ok) renderTrades(await r.json());
+  } catch (_) {}
+}
+
+fetchStats();
+fetchTrades();
+setInterval(fetchStats,  5_000);
+setInterval(fetchTrades, 15_000);
+
+// ── WebSocket live updates ────────────────────────────────────────────────────
+(function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const ws    = new WebSocket(`${proto}://${location.host}/ws`);
+
+  ws.onmessage = function(ev) {
+    try {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === 'momentum_update' && msg.tf === '4h-mf2') {
+        if (msg.phase === 'EARLY' && msg.p_green !== undefined) {
+          applyGauge(msg.p_green, msg.predicted, msg.p_green_source);
+        }
+        fetchStats();
+        setTimeout(fetchTrades, 1500);
+        setTimeout(() => {
+          const first = document.querySelector('#tradeBody tr');
+          if (first) first.classList.add('flash');
+        }, 1700);
+      }
+    } catch (_) {}
+  };
+
+  ws.onclose = () => setTimeout(connectWS, 3000);
+})();
+</script>
+</body>
+</html>

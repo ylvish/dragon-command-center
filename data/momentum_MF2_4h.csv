@@ -1,0 +1,4 @@
+ts,datetime_utc,phase,candle_open_price,price_at_check,displacement_pct,local_p_green,market_up_price,market_dn_price,p_green_source,p_green,predicted_direction,actual_color,confirmed,state_before,state_after,direction,slot_start,seconds_into_window,entry_price,up_price,dn_price,api_error,outcome,pnl_flat
+1781613221,2026-06-16 12:33:41,FALLBACK,,,,,,,,,,green,,active,active,UP,1781611200,,,,,,,
+1781625571,2026-06-16 15:59:31,EARLY,66481.73,65889.99,-0.8901,0.0,0.0,0.999,polymarket,0.0,DOWN,,,active,active,DOWN,1781625600,,,,,,,
+1781628003,2026-06-16 16:40:03,FALLBACK,,,,,,,,,,red,,active,active,DOWN,1781625600,,,,,,,

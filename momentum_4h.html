@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>⚡ Momentum MF1-4h — Dragon Command Center</title>
+<script src="/shared_header.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #0d1117;
+  color: #e6edf3;
+  min-height: 100vh;
+}
+
+.content { padding: 24px 28px; max-width: 1400px; margin: 0 auto; }
+
+/* ── Page header ──────────────────────────────────────────── */
+.page-title {
+  font-size: 20px; font-weight: 700; margin-bottom: 4px;
+  display: flex; align-items: center; gap: 10px;
+}
+.page-sub { color: #8b949e; font-size: 13px; margin-bottom: 24px; }
+
+/* ── Main status card ─────────────────────────────────────── */
+.status-card {
+  border-radius: 12px; padding: 28px 32px;
+  margin-bottom: 24px;
+  border: 2px solid #30363d;
+  background: #161b22;
+  transition: border-color .4s, box-shadow .4s;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 24px;
+  align-items: center;
+}
+.status-card.state-active {
+  border-color: #00e676;
+  box-shadow: 0 0 32px rgba(0,230,118,.12);
+}
+.status-card.state-wait {
+  border-color: #ff8c00;
+  box-shadow: 0 0 32px rgba(255,140,0,.10);
+}
+
+.state-block { text-align: center; }
+.state-lbl { font-size: .68rem; color: #8b949e; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 10px; }
+.state-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em;
+  padding: 10px 24px; border-radius: 50px;
+  border: 2px solid currentColor;
+}
+.state-badge.active { color: #00e676; background: rgba(0,230,118,.08); }
+.state-badge.wait   { color: #ff8c00; background: rgba(255,140,0,.08); }
+.state-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: currentColor;
+}
+.state-dot.active { animation: pulse-green 1.4s ease-in-out infinite; }
+@keyframes pulse-green {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: .35; }
+}
+
+.candle-block { text-align: center; }
+.candle-icon {
+  font-size: 3rem; line-height: 1; margin-bottom: 6px;
+  transition: all .3s;
+}
+.candle-label { font-size: .78rem; color: #8b949e; }
+.candle-label b { color: #e6edf3; }
+
+.timer-block { text-align: center; }
+.timer-lbl { font-size: .68rem; color: #8b949e; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 8px; }
+.timer-main {
+  font-size: 2.4rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  letter-spacing: .04em; color: #58a6ff;
+}
+.timer-sub { font-size: .72rem; color: #8b949e; margin-top: 4px; }
+.timer-window-open { color: #00e676 !important; }
+.entry-gate {
+  margin-top: 8px; font-size: .72rem;
+  padding: 4px 12px; border-radius: 20px; display: inline-block;
+}
+.entry-gate.open  { color: #00e676; background: rgba(0,230,118,.1); border: 1px solid rgba(0,230,118,.3); }
+.entry-gate.closed{ color: #8b949e; background: rgba(139,148,158,.08); border: 1px solid #30363d; }
+
+/* ── Stats row ────────────────────────────────────────────── */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.stat-box {
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 8px; padding: 14px 16px;
+}
+.stat-box .lbl { font-size: 11px; color: #8b949e; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+.stat-box .val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.val-green { color: #00e676; }
+.val-red   { color: #ff4444; }
+.val-blue  { color: #58a6ff; }
+.val-amber { color: #ff8c00; }
+.val-muted { color: #8b949e; }
+
+/* ── Strategy logic card ─────────────────────────────────── */
+.info-card {
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 10px; margin-bottom: 24px; overflow: hidden;
+}
+.info-card-head {
+  padding: 14px 18px; border-bottom: 1px solid #30363d;
+  font-size: 13px; font-weight: 700; color: #e6edf3;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.info-card-body { padding: 18px 20px; }
+
+.logic-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+}
+.logic-box {
+  padding: 14px 16px; border-radius: 8px;
+  border: 1px solid;
+}
+.logic-box.active-box {
+  background: rgba(0,230,118,.05); border-color: rgba(0,230,118,.3);
+}
+.logic-box.wait-box {
+  background: rgba(255,140,0,.05); border-color: rgba(255,140,0,.3);
+}
+.logic-title {
+  font-size: 12px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .08em; margin-bottom: 10px;
+}
+.logic-box.active-box .logic-title { color: #00e676; }
+.logic-box.wait-box   .logic-title { color: #ff8c00; }
+.logic-row {
+  display: flex; align-items: flex-start; gap: 8px;
+  font-size: 12.5px; color: #8b949e; margin-bottom: 6px; line-height: 1.5;
+}
+.logic-row b { color: #e6edf3; }
+.logic-row:last-child { margin-bottom: 0; }
+
+.timing-box {
+  margin-top: 16px; padding: 12px 16px;
+  border-radius: 8px; background: rgba(88,166,255,.05);
+  border: 1px solid rgba(88,166,255,.2);
+}
+.timing-title { font-size: 12px; font-weight: 700; color: #58a6ff; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .08em; }
+.timing-row { font-size: 12.5px; color: #8b949e; margin-bottom: 4px; }
+.timing-row b { color: #e6edf3; }
+
+/* ── Trade log table ─────────────────────────────────────── */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+thead th {
+  padding: 9px 12px; text-align: left; font-size: 11px;
+  font-weight: 600; color: #8b949e; text-transform: uppercase;
+  letter-spacing: .05em; border-bottom: 1px solid #30363d;
+  white-space: nowrap; background: #0d1117;
+}
+tbody tr { border-bottom: 1px solid #21262d; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: rgba(255,255,255,.03); }
+tbody td { padding: 8px 12px; vertical-align: middle; white-space: nowrap; }
+
+.no-data { padding: 40px; text-align: center; color: #8b949e; font-size: 13px; }
+
+/* ── Badges ──────────────────────────────────────────────── */
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  font-size: 11px; font-weight: 700; letter-spacing: .03em;
+}
+.badge-up   { background: rgba(0,230,118,.12); color: #00e676; border: 1px solid rgba(0,230,118,.3); }
+.badge-skip { background: rgba(139,148,158,.1); color: #8b949e; border: 1px solid #30363d; }
+.badge-win  { background: rgba(0,230,118,.15); color: #00e676; }
+.badge-loss { background: rgba(255,68,68,.15);  color: #ff4444; }
+.badge-pend { background: rgba(139,148,158,.1); color: #8b949e; }
+.badge-green { background: rgba(0,230,118,.1);  color: #00e676; border: 1px solid rgba(0,230,118,.25); }
+.badge-red   { background: rgba(255,68,68,.1);   color: #ff4444; border: 1px solid rgba(255,68,68,.25); }
+.badge-active { background: rgba(0,230,118,.1);  color: #00e676; }
+.badge-wait   { background: rgba(255,140,0,.1);  color: #ff8c00; }
+
+.price-mono { font-variant-numeric: tabular-nums; font-size: 12px; color: #8b949e; }
+.ts-cell    { font-size: 11px; color: #8b949e; }
+.pnl-pos { color: #00e676; font-weight: 600; }
+.pnl-neg { color: #ff4444; font-weight: 600; }
+
+/* ── Live flash ───────────────────────────────────────────── */
+@keyframes flash-row {
+  0%   { background: rgba(0,230,118,.18); }
+  100% { background: transparent; }
+}
+.flash { animation: flash-row .8s ease-out; }
+</style>
+</head>
+<body>
+
+<div class="content">
+
+  <div class="page-title">⚡ Momentum MF1-4h <span style="font-size:14px;font-weight:400;color:#8b949e;">Green Streak • 4h • UP</span></div>
+  <div class="page-sub">Bets UP on every green 4-hour candle. Enters WAIT on a red candle, resumes after the first green. Paper-trades Polymarket BTC UP/DOWN 4h markets.</div>
+
+  <!-- ── Status card ── -->
+  <div class="status-card" id="statusCard">
+    <div class="state-block">
+      <div class="state-lbl">Bot State</div>
+      <div class="state-badge active" id="stateBadge">
+        <div class="state-dot active" id="stateDot"></div>
+        <span id="stateText">ACTIVE</span>
+      </div>
+    </div>
+
+    <div class="candle-block">
+      <div class="candle-icon" id="candleIcon">🟢</div>
+      <div class="candle-label">Last 4h candle: <b id="candleText">GREEN</b></div>
+      <div style="margin-top:6px;font-size:.72rem;color:#8b949e" id="streakText"></div>
+    </div>
+
+    <div class="timer-block">
+      <div class="timer-lbl">Next Polymarket Slot</div>
+      <div class="timer-main" id="slotTimer">—:——</div>
+      <div class="timer-sub" id="slotLabel">Loading…</div>
+      <div class="entry-gate closed" id="entryGate">Entry window closed</div>
+    </div>
+  </div>
+
+  <!-- ── Stats row ── -->
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="lbl">Total Bets</div>
+      <div class="val val-blue" id="statBets">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Wins</div>
+      <div class="val val-green" id="statWins">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Losses</div>
+      <div class="val val-red" id="statLosses">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Live WR</div>
+      <div class="val" id="statWR">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Pending</div>
+      <div class="val val-amber" id="statPending">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Skipped Slots</div>
+      <div class="val val-muted" id="statSkipped">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Paper PnL</div>
+      <div class="val" id="statPnl">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">4h Bars Seen</div>
+      <div class="val val-muted" id="statBars">—</div>
+    </div>
+  </div>
+
+  <!-- ── Strategy rules ── -->
+  <div class="info-card">
+    <div class="info-card-head">
+      Strategy Logic
+      <span style="font-size:11px;color:#8b949e;font-weight:400">MF1-4h · 4h · UP bias</span>
+    </div>
+    <div class="info-card-body">
+      <div class="logic-grid">
+        <div class="logic-box active-box">
+          <div class="logic-title">● ACTIVE — betting</div>
+          <div class="logic-row">🟢 <span>Green candle closes → <b>BET UP</b> on this Polymarket slot. Stay ACTIVE.</span></div>
+          <div class="logic-row">🔴 <span>Red candle closes → <b>SKIP</b> this slot, switch to WAIT.</span></div>
+        </div>
+        <div class="logic-box wait-box">
+          <div class="logic-title">⏸ WAIT — cooling off</div>
+          <div class="logic-row">🟢 <span>First green candle seen → <b>BET UP</b> on this slot, back to ACTIVE.</span></div>
+          <div class="logic-row">🔴 <span>Another red candle → stay in WAIT, no bet.</span></div>
+        </div>
+      </div>
+      <div class="timing-box">
+        <div class="timing-title">⏱ Timing Gate</div>
+        <div class="timing-row">The bar closes exactly when the Polymarket slot opens (both on 4-hour boundaries).</div>
+        <div class="timing-row">A bet is only logged if we're within the first <b>60 seconds</b> of the slot opening — guards against server lag or delayed bar closes.</div>
+        <div class="timing-row" style="margin-top:6px">Win/Loss is determined at slot close (T+4h) via Polymarket resolution API. Paper stake: <b id="flatStakeDisplay">$10</b> per bet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Trade log ── -->
+  <div class="info-card">
+    <div class="info-card-head">
+      Trade Log
+      <span style="font-size:11px;color:#8b949e;font-weight:400" id="tradeCount">Loading…</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Time (UTC)</th>
+            <th>Slot (Polymarket)</th>
+            <th>Phase</th>
+            <th>Predicted</th>
+            <th>Confirmed</th>
+            <th>Candle</th>
+            <th>State →</th>
+            <th>Direction</th>
+            <th>BTC Price</th>
+            <th>PM Entry</th>
+            <th>Up / Dn</th>
+            <th>Secs In</th>
+            <th>Outcome</th>
+            <th>PnL</th>
+          </tr>
+        </thead>
+        <tbody id="tradeBody">
+          <tr><td colspan="15" class="no-data">Loading trades…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<script>
+// ── Countdown timer ──────────────────────────────────────────────────────────
+const ENTRY_WINDOW = 60; // seconds — match server MOMENTUM_ENTRY_WINDOW
+
+function updateTimer() {
+  const now        = Math.floor(Date.now() / 1000);
+  const slotStart  = Math.ceil(now / 14400) * 14400;
+  const secsToSlot = slotStart - now;
+  const secsInSlot = 14400 - secsToSlot; // how far into the CURRENT slot
+
+  const mm = Math.floor(secsToSlot / 60);
+  const ss = String(secsToSlot % 60).padStart(2, '0');
+  const timer = document.getElementById('slotTimer');
+  timer.textContent = `${mm}:${ss}`;
+
+  // Colour the timer: green when inside entry window (slot just opened)
+  if (secsToSlot <= 0) {
+    timer.className = 'timer-main timer-window-open';
+  } else {
+    timer.className = 'timer-main';
+  }
+
+  // Entry gate: open for first ENTRY_WINDOW seconds after slot opens
+  const gate = document.getElementById('entryGate');
+  const secondsIntoCurrentSlot = (now % 14400);
+  if (secondsIntoCurrentSlot < ENTRY_WINDOW) {
+    gate.className = 'entry-gate open';
+    gate.textContent = `Entry window open (${ENTRY_WINDOW - secondsIntoCurrentSlot}s left)`;
+  } else {
+    gate.className = 'entry-gate closed';
+    gate.textContent = 'Entry window closed';
+  }
+
+  const label = document.getElementById('slotLabel');
+  const d = new Date(slotStart * 1000);
+  label.textContent = `Opens at ${d.toUTCString().slice(17, 22)} UTC`;
+}
+
+setInterval(updateTimer, 1000);
+updateTimer();
+
+// ── State helpers ────────────────────────────────────────────────────────────
+function applyState(state, color) {
+  const card   = document.getElementById('statusCard');
+  const badge  = document.getElementById('stateBadge');
+  const dot    = document.getElementById('stateDot');
+  const text   = document.getElementById('stateText');
+
+  if (state === 'active') {
+    card.className  = 'status-card state-active';
+    badge.className = 'state-badge active';
+    dot.className   = 'state-dot active';
+    text.textContent = 'ACTIVE';
+  } else {
+    card.className  = 'status-card state-wait';
+    badge.className = 'state-badge wait';
+    dot.className   = 'state-dot';
+    text.textContent = 'WAIT';
+  }
+
+  if (color) {
+    const icon = document.getElementById('candleIcon');
+    const lbl  = document.getElementById('candleText');
+    icon.textContent = color === 'green' ? '🟢' : '🔴';
+    lbl.textContent  = color === 'green' ? 'GREEN' : 'RED';
+  }
+}
+
+function applyStats(s) {
+  const wr = s.live_wr;
+  document.getElementById('statBets').textContent    = s.total_bets ?? '—';
+  document.getElementById('statWins').textContent    = s.wins       ?? '—';
+  document.getElementById('statLosses').textContent  = s.losses     ?? '—';
+  document.getElementById('statPending').textContent = s.pending    ?? '—';
+  document.getElementById('statSkipped').textContent = s.skipped    ?? '—';
+  document.getElementById('statBars').textContent    = s.total_bars ?? '—';
+
+  const wrEl = document.getElementById('statWR');
+  if (wr !== null && wr !== undefined) {
+    wrEl.textContent = wr.toFixed(1) + '%';
+    wrEl.className = 'val ' + (wr >= 55 ? 'val-green' : wr >= 50 ? 'val-amber' : 'val-red');
+  } else {
+    wrEl.textContent = '—';
+    wrEl.className = 'val val-muted';
+  }
+
+  const pnl   = s.total_pnl ?? 0;
+  const pnlEl = document.getElementById('statPnl');
+  pnlEl.textContent = (pnl >= 0 ? '+' : '') + '$' + pnl.toFixed(2);
+  pnlEl.className   = 'val ' + (pnl > 0 ? 'val-green' : pnl < 0 ? 'val-red' : 'val-muted');
+
+  if (s.state)      applyState(s.state, s.last_color);
+}
+
+// ── Trade table ──────────────────────────────────────────────────────────────
+function fmtTs(ts) {
+  const d = new Date(ts * 1000);
+  const mo = String(d.getUTCMonth()+1).padStart(2,'0');
+  const dd = String(d.getUTCDate()).padStart(2,'0');
+  const hh = String(d.getUTCHours()).padStart(2,'0');
+  const mm = String(d.getUTCMinutes()).padStart(2,'0');
+  return `${mo}-${dd} ${hh}:${mm}`;
+}
+
+function renderTrades(trades) {
+  const tbody = document.getElementById('tradeBody');
+  document.getElementById('tradeCount').textContent =
+    `${trades.length} row${trades.length === 1 ? '' : 's'}`;
+
+  if (!trades.length) {
+    tbody.innerHTML = '<tr><td colspan="15" class="no-data">No trades logged yet. Waiting for the next 4h bar close.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = trades.map((t, i) => {
+    const isBet  = t.direction !== null;
+    const dirBadge = isBet
+      ? `<span class="badge badge-up">▲ UP</span>`
+      : `<span class="badge badge-skip">SKIP</span>`;
+
+    const stateAfter = t.state_after === 'active'
+      ? `<span class="badge badge-active">ACTIVE</span>`
+      : `<span class="badge badge-wait">WAIT</span>`;
+
+    const candleBadge = t.candle_color === 'green'
+      ? `<span class="badge badge-green">🟢 GREEN</span>`
+      : `<span class="badge badge-red">🔴 RED</span>`;
+
+    let outcomeBadge = '<span class="badge badge-skip">SKIP</span>';
+    if (isBet) {
+      if (t.outcome === 'WIN')  outcomeBadge = '<span class="badge badge-win">WIN</span>';
+      else if (t.outcome === 'LOSS') outcomeBadge = '<span class="badge badge-loss">LOSS</span>';
+      else outcomeBadge = '<span class="badge badge-pend">PEND</span>';
+    }
+
+    const entry  = t.entry_price  != null ? t.entry_price.toFixed(3)  : '—';
+    const upPr   = t.up_price     != null ? t.up_price.toFixed(3)     : '—';
+    const dnPr   = t.dn_price     != null ? t.dn_price.toFixed(3)     : '—';
+    const btcPr  = t.btc_price    != null ? '$' + Math.round(t.btc_price).toLocaleString() : '—';
+    const secsIn = t.seconds_into_window != null ? t.seconds_into_window + 's' : '—';
+
+    let slotCell = '—';
+    if (t.slot_start != null) {
+      const fmt = (ts) => {
+        const d = new Date(ts * 1000);
+        return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+      };
+      const slugShort = t.slug ? t.slug.replace('btc-updown-', '') : '';
+      slotCell = `<span class="price-mono" style="color:#e6edf3">${fmt(t.slot_start)}-${fmt(t.slot_start + 14400)}</span>` +
+                 (slugShort ? `<br><span style="font-size:10px;color:#8b949e">${slugShort}</span>` : '');
+    }
+
+    let pnlCell = '—';
+    if (t.pnl_flat != null) {
+      const sign = t.pnl_flat >= 0 ? '+' : '';
+      const cls  = t.pnl_flat > 0 ? 'pnl-pos' : t.pnl_flat < 0 ? 'pnl-neg' : '';
+      pnlCell = `<span class="${cls}">${sign}$${t.pnl_flat.toFixed(2)}</span>`;
+    }
+
+    const phaseCell = t.phase
+      ? `<span class="badge ${t.phase === 'EARLY' ? 'badge-active' : 'badge-skip'}">${t.phase}</span>`
+      : '—';
+    const predictedCell = t.predicted_direction
+      ? `<span class="badge ${t.predicted_direction === 'UP' ? 'badge-up' : 'badge-skip'}">${t.predicted_direction === 'UP' ? '▲ UP' : '▼ DOWN'}</span>`
+      : '—';
+    let confirmedCell = '—';
+    if (t.confirmed === 1) confirmedCell = '<span class="badge badge-win">✓ YES</span>';
+    else if (t.confirmed === 0) confirmedCell = '<span class="badge badge-loss">✗ NO</span>';
+
+    return `<tr>
+      <td class="ts-cell">${trades.length - i}</td>
+      <td class="ts-cell">${fmtTs(t.ts)}</td>
+      <td>${slotCell}</td>
+      <td>${phaseCell}</td>
+      <td>${predictedCell}</td>
+      <td>${confirmedCell}</td>
+      <td>${candleBadge}</td>
+      <td>${stateAfter}</td>
+      <td>${dirBadge}</td>
+      <td class="price-mono">${btcPr}</td>
+      <td class="price-mono">${entry}</td>
+      <td class="price-mono" style="color:#8b949e;font-size:11px">${upPr} / ${dnPr}</td>
+      <td class="price-mono">${secsIn}</td>
+      <td>${outcomeBadge}</td>
+      <td>${pnlCell}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── API polling ──────────────────────────────────────────────────────────────
+async function fetchStats() {
+  try {
+    const r = await fetch('/api/momentum/4h/stats');
+    if (r.ok) applyStats(await r.json());
+  } catch (_) {}
+}
+
+async function fetchTrades() {
+  try {
+    const r = await fetch('/api/momentum/4h?limit=200');
+    if (r.ok) renderTrades(await r.json());
+  } catch (_) {}
+}
+
+fetchStats();
+fetchTrades();
+setInterval(fetchStats,  10_000);
+setInterval(fetchTrades, 15_000);
+
+// ── WebSocket live updates ────────────────────────────────────────────────────
+(function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const ws    = new WebSocket(`${proto}://${location.host}/ws`);
+
+  ws.onmessage = function(ev) {
+    try {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === 'momentum_update' && msg.tf === '4h') {
+        applyState(msg.state, msg.last_color);
+        // Refresh stats + trades immediately after any update
+        fetchStats();
+        if (msg.direction) {
+          // A bet was placed — give the server 2s to write it then refresh
+          setTimeout(fetchTrades, 2000);
+          // Flash the first row of the trade table
+          setTimeout(() => {
+            const first = document.querySelector('#tradeBody tr');
+            if (first) first.classList.add('flash');
+          }, 2200);
+        }
+      }
+    } catch (_) {}
+  };
+
+  ws.onclose = () => setTimeout(connectWS, 3000);
+})();
+</script>
+</body>
+</html>

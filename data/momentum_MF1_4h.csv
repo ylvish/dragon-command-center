@@ -1,0 +1,13 @@
+ts,datetime_utc,candle_color,streak,btc_price,state_before,state_after,direction,slot_start,entry_price,up_price,dn_price,seconds_into_window,api_error,outcome,pnl_flat
+1781590696,2026-06-16 06:18:16,red,-3,66165.21,active,wait,SKIP,1781582400,,,,,,,
+1781591016,2026-06-16 06:23:36,red,-3,66165.21,active,wait,SKIP,1781582400,,,,,,,
+1781591519,2026-06-16 06:31:59,red,-3,66165.21,active,wait,SKIP,1781596800,,,,,,,
+1781592063,2026-06-16 06:41:03,red,-3,66165.21,active,wait,SKIP,1781582400,,,,,,,
+1781592482,2026-06-16 06:48:02,red,-3,66165.21,active,wait,SKIP,1781582400,,,,,,,
+1781596801,2026-06-16 08:00:01,green,1,66372.0,wait,active,UP,1781596800,,,,,,,
+1781609016,2026-06-16 11:23:36,green,1,66372.0,active,active,UP,1781596800,,,,,,,
+1781609083,2026-06-16 11:24:43,green,1,66372.0,active,active,UP,1781596800,,,,,,,
+1781611204,2026-06-16 12:00:04,green,2,66481.73,active,active,UP,1781611200,,,,,,,
+1781613221,2026-06-16 12:33:41,green,2,66481.73,active,active,UP,1781611200,,,,,,,
+1781628003,2026-06-16 16:40:03,red,-1,65859.76,active,wait,SKIP,1781625600,,,,,,,
+1781628225,2026-06-16 16:43:45,red,-1,65859.76,active,wait,SKIP,1781625600,,,,,,,

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>⚡ Momentum — Dragon Command Center</title>
+<script src="/shared_header.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #0d1117;
+  color: #e6edf3;
+  min-height: 100vh;
+}
+.content { padding: 24px 28px; max-width: 1400px; margin: 0 auto; }
+.page-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 10px; }
+.page-sub { color: #8b949e; font-size: 13px; margin-bottom: 28px; }
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+}
+.mcard {
+  display: block;
+  background: #161b22; border: 1px solid #30363d; border-radius: 12px;
+  padding: 20px 22px;
+  text-decoration: none; color: inherit;
+  transition: border-color .2s, transform .15s, box-shadow .2s;
+}
+.mcard:not(.disabled):hover {
+  border-color: #00e676;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,230,118,.12);
+}
+.mcard.disabled { opacity: .5; cursor: default; pointer-events: none; }
+
+.mcard-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.mcard-tf { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.mcard-badge {
+  font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+  padding: 3px 9px; border-radius: 20px;
+}
+.mcard-badge.active   { color: #00e676; background: rgba(0,230,118,.1); border: 1px solid rgba(0,230,118,.3); }
+.mcard-badge.wait     { color: #ff8c00; background: rgba(255,140,0,.1); border: 1px solid rgba(255,140,0,.3); }
+.mcard-badge.soon     { color: #8b949e; background: rgba(139,148,158,.1); border: 1px solid #30363d; }
+
+.mcard-name { font-size: 13px; color: #8b949e; margin-bottom: 16px; }
+
+.mcard-stats { display: flex; gap: 18px; }
+.mcard-stat .lbl { font-size: 10.5px; color: #8b949e; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+.mcard-stat .val { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.val-green { color: #00e676; }
+.val-red   { color: #ff4444; }
+.val-muted { color: #8b949e; }
+</style>
+</head>
+<body>
+
+<div class="content">
+  <div class="page-title">⚡ Momentum Strategies</div>
+  <div class="page-sub">Green Streak (MF1) and Pure Continuation (MF2) paper-trading bots, one per Polymarket BTC UP/DOWN market/timeframe. Click a card to open its trade log.</div>
+
+  <div class="card-grid" id="cardGrid">
+    <a class="mcard" href="/momentum/5m" data-tf="5m">
+      <div class="mcard-head">
+        <div class="mcard-tf">5m</div>
+        <div class="mcard-badge active" id="badge-5m">—</div>
+      </div>
+      <div class="mcard-name">MF1 · Green Streak · UP</div>
+      <div class="mcard-stats">
+        <div class="mcard-stat"><div class="lbl">Bets</div><div class="val val-muted" id="bets-5m">—</div></div>
+        <div class="mcard-stat"><div class="lbl">Live WR</div><div class="val val-muted" id="wr-5m">—</div></div>
+        <div class="mcard-stat"><div class="lbl">PnL</div><div class="val val-muted" id="pnl-5m">—</div></div>
+      </div>
+    </a>
+
+    <a class="mcard" href="/momentum/15m" data-tf="15m">
+      <div class="mcard-head">
+        <div class="mcard-tf">15m</div>
+        <div class="mcard-badge active" id="badge-15m">—</div>
+      </div>
+      <div class="mcard-name">MF1-15m · Green Streak · UP</div>
+      <div class="mcard-stats">
+        <div class="mcard-stat"><div class="lbl">Bets</div><div class="val val-muted" id="bets-15m">—</div></div>
+        <div class="mcard-stat"><div class="lbl">Live WR</div><div class="val val-muted" id="wr-15m">—</div></div>
+        <div class="mcard-stat"><div class="lbl">PnL</div><div class="val val-muted" id="pnl-15m">—</div></div>
+      </div>
+    </a>
+
+    <div class="mcard disabled" data-tf="1h">
+      <div class="mcard-head">
+        <div class="mcard-tf">1h</div>
+        <div class="mcard-badge soon">Coming soon</div>
+      </div>
+      <div class="mcard-name">MF1-1h · not built yet</div>
+      <div class="mcard-stats">
+        <div class="mcard-stat"><div class="lbl">Bets</div><div class="val val-muted">—</div></div>
+        <div class="mcard-stat"><div class="lbl">Live WR</div><div class="val val-muted">—</div></div>
+        <div class="mcard-stat"><div class="lbl">PnL</div><div class="val val-muted">—</div></div>
+      </div>
+    </div>
+
+    <a class="mcard" href="/momentum/4h" data-tf="4h">
+      <div class="mcard-head">
+        <div class="mcard-tf">4h</div>
+        <div class="mcard-badge active" id="badge-4h">—</div>
+      </div>
+      <div class="mcard-name">MF1-4h · Green Streak · UP</div>
+      <div class="mcard-stats">
+        <div class="mcard-stat"><div class="lbl">Bets</div><div class="val val-muted" id="bets-4h">—</div></div>
+        <div class="mcard-stat"><div class="lbl">Live WR</div><div class="val val-muted" id="wr-4h">—</div></div>
+        <div class="mcard-stat"><div class="lbl">PnL</div><div class="val val-muted" id="pnl-4h">—</div></div>
+      </div>
+    </a>
+
+    <a class="mcard" href="/momentum2" data-tf="mf2" style="border-color:rgba(167,139,250,.4)">
+      <div class="mcard-head">
+        <div class="mcard-tf">5m</div>
+        <div class="mcard-badge active" id="badge-mf2" style="color:#a78bfa;background:rgba(167,139,250,.1);border-color:rgba(167,139,250,.3)">—</div>
+      </div>
+      <div class="mcard-name">MF2 · Pure Continuation · UP+DOWN · Predictive Entry</div>
+      <div class="mcard-stats">
+        <div class="mcard-stat"><div class="lbl">Bets</div><div class="val val-muted" id="bets-mf2">—</div></div>
+        <div class="mcard-stat"><div class="lbl">Live WR</div><div class="val val-muted" id="wr-mf2">—</div></div>
+        <div class="mcard-stat"><div class="lbl">PnL</div><div class="val val-muted" id="pnl-mf2">—</div></div>
+      </div>
+    </a>
+
+    <a class="mcard" href="/momentum2/15m" data-tf="mf2-15m" style="border-color:rgba(255,167,38,.4)">
+      <div class="mcard-head">
+        <div class="mcard-tf">15m</div>
+        <div class="mcard-badge active" id="badge-mf2-15m" style="color:#ffa726;background:rgba(255,167,38,.1);border-color:rgba(255,167,38,.3)">—</div>
+      </div>
+      <div class="mcard-name">MF2-15m · Pure Continuation · UP+DOWN · Predictive Entry</div>
+      <div class="mcard-stats">
+        <div class="mcard-stat"><div class="lbl">Bets</div><div class="val val-muted" id="bets-mf2-15m">—</div></div>
+        <div class="mcard-stat"><div class="lbl">Live WR</div><div class="val val-muted" id="wr-mf2-15m">—</div></div>
+        <div class="mcard-stat"><div class="lbl">PnL</div><div class="val val-muted" id="pnl-mf2-15m">—</div></div>
+      </div>
+    </a>
+
+    <a class="mcard" href="/momentum2/4h" data-tf="mf2-4h" style="border-color:rgba(126,87,194,.4)">
+      <div class="mcard-head">
+        <div class="mcard-tf">4h</div>
+        <div class="mcard-badge active" id="badge-mf2-4h" style="color:#7e57c2;background:rgba(126,87,194,.1);border-color:rgba(126,87,194,.3)">—</div>
+      </div>
+      <div class="mcard-name">MF2-4h · Pure Continuation · UP+DOWN · Predictive Entry</div>
+      <div class="mcard-stats">
+        <div class="mcard-stat"><div class="lbl">Bets</div><div class="val val-muted" id="bets-mf2-4h">—</div></div>
+        <div class="mcard-stat"><div class="lbl">Live WR</div><div class="val val-muted" id="wr-mf2-4h">—</div></div>
+        <div class="mcard-stat"><div class="lbl">PnL</div><div class="val val-muted" id="pnl-mf2-4h">—</div></div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<script>
+const ENDPOINTS = {
+  '5m':  '/api/momentum/stats',
+  '15m': '/api/momentum/15m/stats',
+  '4h':  '/api/momentum/4h/stats',
+  'mf2': '/api/momentum2/stats',
+  'mf2-15m': '/api/momentum2/15m/stats',
+  'mf2-4h':  '/api/momentum2/4h/stats',
+};
+
+async function loadStats(tf) {
+  try {
+    const r = await fetch(ENDPOINTS[tf]);
+    if (!r.ok) return;
+    const s = await r.json();
+
+    const badge = document.getElementById(`badge-${tf}`);
+    if (badge) {
+      const state = (s.state || '').toLowerCase();
+      badge.className = 'mcard-badge ' + (state === 'wait' ? 'wait' : 'active');
+      badge.textContent = state === 'wait' ? 'WAIT' : 'ACTIVE';
+    }
+
+    const bets = document.getElementById(`bets-${tf}`);
+    if (bets) bets.textContent = s.total_bets ?? '—';
+
+    const wrEl = document.getElementById(`wr-${tf}`);
+    if (wrEl) {
+      if (s.live_wr !== null && s.live_wr !== undefined) {
+        wrEl.textContent = s.live_wr.toFixed(1) + '%';
+        wrEl.className = 'val ' + (s.live_wr >= 50 ? 'val-green' : 'val-red');
+      } else {
+        wrEl.textContent = '—';
+        wrEl.className = 'val val-muted';
+      }
+    }
+
+    const pnlEl = document.getElementById(`pnl-${tf}`);
+    if (pnlEl) {
+      const pnl = s.total_pnl ?? 0;
+      pnlEl.textContent = (pnl >= 0 ? '+' : '') + '$' + pnl.toFixed(2);
+      pnlEl.className = 'val ' + (pnl > 0 ? 'val-green' : pnl < 0 ? 'val-red' : 'val-muted');
+    }
+  } catch (_) {}
+}
+
+const ALL_TFS = ['5m', '15m', '4h', 'mf2', 'mf2-15m', 'mf2-4h'];
+ALL_TFS.forEach(loadStats);
+setInterval(() => ALL_TFS.forEach(loadStats), 10_000);
+</script>
+</body>
+</html>

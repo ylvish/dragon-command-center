@@ -1,35 +1,20 @@
 # Secrets — never commit
 config.py
 
-# Large raw price data (hundreds of MB)
+# Huge raw price data
 btcusd_1-min_data.csv
 data/binance_btcusdt_1m.csv
-data/btc_1m_*.csv
-data/sc17_cluster_*.csv
-data/recent_fires.csv
 
-# Databases (runtime generated)
+# Word temp/lock files
+~$*
+
+# Runtime / generated
 *.db
 *.db-wal
 *.db-shm
-
-# Momentum strategies (excluded from this submission)
-momentum*.py
-momentum*.html
-momentum*.md
-MF2_IMPLEMENTATION_PLAN.md
-
-# Internal planning / AI context
-CLAUDE.md
-AUDIT.md
-AUDIT_v2.md
-FOOLPROOF_PLAN.md
-IMPLEMENTATION_PLAN.md
-POLYMARKET_INTEGRATION.md
-TODO.md
-
-# Server logs (runtime generated)
 server_log*.txt
+data/last_scan_ts.json
+data/recent_fires.csv
 
 # Python
 __pycache__/
@@ -38,10 +23,8 @@ __pycache__/
 venv/
 *.egg-info/
 
-# OS
+# OS / tooling
 .DS_Store
 Thumbs.db
-
-# IDE / tooling
 .claude/
 .pytest_cache/

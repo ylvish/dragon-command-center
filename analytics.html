@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐉 Analytics | Dragon Command Center</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <script src="/shared_header.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0e27;
+            color: #fff;
+            min-height: 100vh;
+        }
+
+
+        .content {
+            padding: 30px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: #101530;
+            border: 1px solid #1e2749;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #00e5ff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-title.icon {
+            color: #00e5ff;
+        }
+
+        .card-title.danger {
+            color: #ff6b35;
+        }
+
+        .card-title.success {
+            color: #00e5ff;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .stats-table thead {
+            background: #0a0e27;
+            border-bottom: 1px solid #1e2749;
+        }
+
+        .stats-table th {
+            padding: 12px;
+            text-align: left;
+            color: #8892b0;
+            font-weight: 600;
+        }
+
+        .stats-table td {
+            padding: 12px;
+            border-bottom: 1px solid #1e2749;
+        }
+
+        .stats-table tr:hover {
+            background: rgba(0, 229, 255, 0.05);
+        }
+
+        .dragon-id {
+            font-weight: bold;
+            color: #00e5ff;
+            min-width: 40px;
+        }
+
+        .wr-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .wr-badge.win {
+            background: rgba(0, 229, 255, 0.1);
+            color: #00e5ff;
+        }
+
+        .wr-badge.loss {
+            background: rgba(255, 107, 53, 0.1);
+            color: #ff6b35;
+        }
+
+        .signal-count {
+            color: #f59e0b;
+            font-weight: 600;
+        }
+
+        .metric-box {
+            background: #0a0e27;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .metric-label {
+            color: #8892b0;
+            font-size: 12px;
+        }
+
+        .metric-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #00e5ff;
+        }
+
+        .metric-value.positive {
+            color: #00e5ff;
+        }
+
+        .metric-value.negative {
+            color: #ff6b35;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #8892b0;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #3d4a65;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4d5a75;
+        }
+
+        .section-divider {
+            border-top: 1px solid #1e2749;
+            margin-top: 40px;
+            padding-top: 30px;
+        }
+
+        .pm-stat-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .pm-stat {
+            background: #101530;
+            border: 1px solid #1e2749;
+            border-radius: 8px;
+            padding: 14px 16px;
+        }
+
+        .pm-stat .label { color: #8892b0; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+        .pm-stat .value { font-size: 22px; font-weight: bold; color: #00e5ff; margin-top: 4px; }
+        .pm-stat .value.pos { color: #00e676; }
+        .pm-stat .value.neg { color: #ff6b35; }
+        .pm-stat .value.neutral { color: #8892b0; }
+
+        .ev-pos { color: #00e676; font-weight: 600; }
+        .ev-neg { color: #ff6b35; font-weight: 600; }
+        .ev-neutral { color: #8892b0; }
+
+        .pm-row-grey { opacity: 0.45; }
+
+        .heatmap-cell {
+            padding: 8px 12px !important;
+            text-align: center;
+            font-weight: 600;
+            font-size: 12px;
+            border-radius: 4px;
+        }
+
+        .heatmap-cell.hot {
+            background: rgba(0, 230, 118, 0.3);
+            color: #00e676;
+        }
+
+        .heatmap-cell.warm {
+            background: rgba(255, 215, 0, 0.2);
+            color: #ffd700;
+        }
+
+        .heatmap-cell.cold {
+            background: rgba(255, 107, 53, 0.2);
+            color: #ff6b35;
+        }
+
+        .heatmap-cell.empty {
+            background: #0a0e27;
+            color: #8892b0;
+            font-size: 11px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation injected by shared_header.js -->
+
+    <!-- Content -->
+    <div class="content">
+        <div class="page-title" style="justify-content:space-between;flex-wrap:wrap;gap:12px;">
+            <span>📊 Performance Analytics</span>
+            <div style="display:flex;align-items:center;gap:10px;font-size:14px;">
+                <label for="ana-tf" style="color:#8892b0;font-weight:600;">TF:</label>
+                <select id="ana-tf" style="background:#1e2749;color:#e6edf3;border:1px solid #30363d;padding:6px 12px;border-radius:4px;font-size:13px;">
+                    <option value="">All</option>
+                    <option value="5m">5m</option>
+                    <option value="15m">15m</option>
+                    <option value="1h">1h</option>
+                </select>
+                <label for="ana-type" style="color:#8892b0;font-weight:600;">Type:</label>
+                <select id="ana-type" style="background:#1e2749;color:#e6edf3;border:1px solid #30363d;padding:6px 12px;border-radius:4px;font-size:13px;">
+                    <option value="">All</option>
+                    <option value="dragon">Dragons</option>
+                    <option value="sniper">Snipers</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid">
+            <!-- Performance Summary -->
+            <div class="card">
+                <div class="card-title">Summary Stats</div>
+                <div class="metric-box">
+                    <div>
+                        <div class="metric-label">Total Signals</div>
+                        <div class="metric-value" id="totalSignals">0</div>
+                    </div>
+                </div>
+                <div class="metric-box">
+                    <div>
+                        <div class="metric-label">Overall WR (own TF)</div>
+                        <div class="metric-value positive" id="wrOverall">—</div>
+                    </div>
+                </div>
+                <div class="metric-box">
+                    <div>
+                        <div class="metric-label">5m Strategies WR</div>
+                        <div class="metric-value positive" id="wr5mStrat">—</div>
+                    </div>
+                </div>
+                <div class="metric-box">
+                    <div>
+                        <div class="metric-label">15m Strategies WR</div>
+                        <div class="metric-value positive" id="wr15mStrat">—</div>
+                    </div>
+                </div>
+                <div class="metric-box">
+                    <div>
+                        <div class="metric-label">1h Strategies WR</div>
+                        <div class="metric-value positive" id="wr1hStrat">—</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- All Signals Ranked -->
+            <div class="card full-width">
+                <div class="card-title" style="justify-content:space-between;">
+                    <span>All Signals — Ranked by Win Rate (own TF)</span>
+                    <span id="allSignalsCount" style="font-size:12px;color:#8892b0;font-weight:400;"></span>
+                </div>
+                <div style="overflow-x:auto;">
+                <table class="stats-table" id="allSignalsTable">
+                    <thead>
+                        <tr>
+                            <th style="cursor:pointer;user-select:none;" onclick="sortAllSignals('id')">Signal <span id="sort-id"></span></th>
+                            <th>Name</th>
+                            <th style="cursor:pointer;user-select:none;" onclick="sortAllSignals('tf')">TF <span id="sort-tf"></span></th>
+                            <th style="cursor:pointer;user-select:none;" onclick="sortAllSignals('direction')">Dir <span id="sort-direction"></span></th>
+                            <th style="cursor:pointer;user-select:none;" onclick="sortAllSignals('wr')">Win Rate <span id="sort-wr">▼</span></th>
+                            <th style="cursor:pointer;user-select:none;" onclick="sortAllSignals('wins')">Wins <span id="sort-wins"></span></th>
+                            <th style="cursor:pointer;user-select:none;" onclick="sortAllSignals('losses')">Losses <span id="sort-losses"></span></th>
+                            <th style="cursor:pointer;user-select:none;" onclick="sortAllSignals('pending')">Pending <span id="sort-pending"></span></th>
+                            <th style="cursor:pointer;user-select:none;" onclick="sortAllSignals('signals')">Total Fires <span id="sort-signals"></span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="topDragons">
+                        <tr>
+                            <td colspan="9" class="no-data">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+
+            <!-- Equity Curve -->
+            <div class="card full-width">
+                <div class="card-title">Equity Curve (Kelly Sized)</div>
+                <div class="chart-wrapper">
+                    <canvas id="equityChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Signal Strength Distribution -->
+            <div class="card">
+                <div class="card-title">Signal Strength Distribution</div>
+                <div class="chart-wrapper">
+                    <canvas id="strengthChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Win/Loss Distribution -->
+            <div class="card">
+                <div class="card-title">Outcome Distribution</div>
+                <div class="chart-wrapper">
+                    <canvas id="outcomeChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Session-Based Performance Heatmap -->
+            <div class="card full-width">
+                <div class="card-title">Performance by Session</div>
+                <div id="sessionHeatmap" style="overflow-x:auto;">
+                    <table class="stats-table" style="min-width:600px">
+                        <thead>
+                            <tr>
+                                <th>Dragon</th>
+                                <th>Asian</th>
+                                <th>London Open</th>
+                                <th>London</th>
+                                <th>NY Open</th>
+                                <th>NY</th>
+                                <th>NY Afternoon</th>
+                                <th>Dead Zone</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sessionBody">
+                            <tr>
+                                <td colspan="8" class="no-data">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Signal History Table -->
+            <div class="card full-width">
+                <div class="card-title">Recent Signals (Last 30)</div>
+                <table class="stats-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Signal</th>
+                            <th>TF</th>
+                            <th>Direction</th>
+                            <th>Price</th>
+                            <th>Strength</th>
+                            <th>WR</th>
+                            <th title="Did next candle (matching signal TF) move in signal direction?">Outcome</th>
+                        </tr>
+                    </thead>
+                    <tbody id="signalHistory">
+                        <tr>
+                            <td colspan="10" class="no-data">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ── Polymarket Paper Trading ──────────────────────────────── -->
+        <div class="section-divider">
+            <div class="page-title" style="font-size:20px;margin-bottom:8px;">
+                📈 Polymarket Paper Trading
+            </div>
+            <p style="color:#8892b0;font-size:13px;margin-bottom:20px;line-height:1.6;">
+                Every signal is logged against the live Polymarket 5-minute BTC up/down market at the moment it fires.
+                No real money — this is a dataset builder. Positive <strong style="color:#cdd6f4;">avg EV/$</strong>
+                over a large <strong style="color:#cdd6f4;">n resolved</strong> means the crowd underprices that
+                strategy and it's a go-live candidate later.
+            </p>
+
+            <!-- Coverage counters -->
+            <div class="pm-stat-row" id="pmStats">
+                <div class="pm-stat"><div class="label">Total Logged</div><div class="value neutral" id="pmTotal">—</div></div>
+                <div class="pm-stat"><div class="label">Resolved</div><div class="value" id="pmResolved">—</div></div>
+                <div class="pm-stat"><div class="label">Pending</div><div class="value neutral" id="pmPending">—</div></div>
+                <div class="pm-stat"><div class="label">Paper WR</div><div class="value" id="pmPaperWR">—</div></div>
+                <div class="pm-stat"><div class="label">Total P&amp;L (flat)</div><div class="value" id="pmPnlFlat">—</div></div>
+                <div class="pm-stat"><div class="label">Avg EV/$</div><div class="value" id="pmAvgEV">—</div></div>
+            </div>
+
+            <!-- Per-strategy performance table -->
+            <div class="card" style="margin-bottom:20px;">
+                <div class="card-title" style="justify-content:space-between;">
+                    <span>Per-Strategy Performance</span>
+                    <span style="font-size:11px;color:#8892b0;font-weight:400;">Grey rows = 0 resolved trades yet</span>
+                </div>
+                <div style="overflow-x:auto;">
+                <table class="stats-table">
+                    <thead>
+                        <tr>
+                            <th>Strategy</th>
+                            <th>TF</th>
+                            <th>Dir</th>
+                            <th>Logged</th>
+                            <th>Resolved</th>
+                            <th>Paper WR</th>
+                            <th>Avg Entry</th>
+                            <th>Avg Edge</th>
+                            <th>Avg EV/$</th>
+                            <th>ROI (flat)</th>
+                            <th>Total P&amp;L (flat)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pmPerfBody">
+                        <tr><td colspan="11" class="no-data">Loading…</td></tr>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+
+            <!-- Recent trades table -->
+            <div class="card">
+                <div class="card-title">Recent Paper Trades (last 100)</div>
+                <div style="overflow-x:auto;">
+                <table class="stats-table">
+                    <thead>
+                        <tr>
+                            <th>Time (UTC)</th>
+                            <th>Strategy</th>
+                            <th>TF</th>
+                            <th>Dir</th>
+                            <th>Entry Price</th>
+                            <th>Secs In</th>
+                            <th>EV/$</th>
+                            <th>Outcome</th>
+                            <th>P&amp;L (flat)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pmTradesBody">
+                        <tr><td colspan="9" class="no-data">Loading…</td></tr>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+        </div>
+        <!-- ── end Polymarket ─────────────────────────────────────────── -->
+
+    </div>
+
+    <script>
+        // BUG-A10 FIX: track chart instances so we can destroy before recreating.
+        // Chart.js 3.x throws "Canvas is already in use" if you call new Chart()
+        // on a canvas that already has a live chart attached.
+        let _strengthChart = null, _outcomeChart = null, _equityChart = null;
+
+        async function loadAnalytics() {
+            try {
+                const [signalsRes, perfRes] = await Promise.all([
+                    fetch('/api/signals?limit=500'),
+                    fetch('/api/performance'),
+                ]);
+                let signals = await signalsRes.json();
+
+                // BUG-A9 FIX: apply TF + type filters before computing any stats
+                const tfFilter   = document.getElementById('ana-tf').value;
+                const typeFilter = document.getElementById('ana-type').value;
+                if (tfFilter) {
+                    signals = signals.filter(s => s.tf === tfFilter);
+                }
+                if (typeFilter === 'dragon') {
+                    signals = signals.filter(s => /^D\d+$/.test(s.dragon_id));
+                } else if (typeFilter === 'sniper') {
+                    signals = signals.filter(s => !/^D\d+$/.test(s.dragon_id));
+                }
+
+                // ── Summary stats ─────────────────────────────────────────────
+                // Each signal is measured only against its own TF outcome.
+                const tfWins   = { '5m': 0, '15m': 0, '1h': 0 };
+                const tfLosses = { '5m': 0, '15m': 0, '1h': 0 };
+                const dragonStats = {};
+
+                function ownOutcome(sig) {
+                    const v = sig[`outcome_${sig.tf}`];
+                    return v || null;
+                }
+
+                for (const sig of signals) {
+                    const did = sig.dragon_id;
+                    if (!dragonStats[did]) {
+                        dragonStats[did] = { id: did, name: sig.name, tf: sig.tf, direction: sig.direction, signals: 0, wins: 0, losses: 0 };
+                    }
+                    dragonStats[did].signals++;
+                    const v = ownOutcome(sig);
+                    if (v === 'WIN')  { tfWins[sig.tf]++;   dragonStats[did].wins++;   }
+                    if (v === 'LOSS') { tfLosses[sig.tf]++; dragonStats[did].losses++; }
+                }
+
+                const wrStr = (w, l) => (w + l) > 0 ? (w / (w + l) * 100).toFixed(1) + '%' : '—';
+                const totalW = Object.values(tfWins).reduce((a, b) => a + b, 0);
+                const totalL = Object.values(tfLosses).reduce((a, b) => a + b, 0);
+
+                document.getElementById('totalSignals').textContent = signals.length;
+                document.getElementById('wrOverall').textContent  = wrStr(totalW, totalL);
+                document.getElementById('wr5mStrat').textContent  = wrStr(tfWins['5m'],  tfLosses['5m']);
+                document.getElementById('wr15mStrat').textContent = wrStr(tfWins['15m'], tfLosses['15m']);
+                document.getElementById('wr1hStrat').textContent  = wrStr(tfWins['1h'],  tfLosses['1h']);
+
+                // ── All signals ranked ─────────────────────────────────────────
+                // Store for sort function, add pending count per signal
+                window._allSignalsData = Object.values(dragonStats).map(d => {
+                    const pending = d.signals - d.wins - d.losses;
+                    const closed = d.wins + d.losses;
+                    const wr = closed > 0 ? d.wins / closed : null;
+                    return { ...d, pending, closed, wr };
+                });
+                window._allSignalsSort = { col: 'wr', dir: -1 }; // default: WR descending
+
+                renderAllSignals();
+
+                // ── Recent signals table ───────────────────────────────────────
+                // BUG-A5 FIX: signals[] is already newest-first from the API.
+                // Old code added .reverse() which flipped the table so the oldest
+                // of the last 30 appeared at the top — opposite of what you want.
+                const recentSignals = signals.slice(0, 30);
+                const outCell = o => o
+                    ? `<span class="wr-badge ${o === 'WIN' ? 'win' : 'loss'}">${o}</span>`
+                    : '<span style="color:#555">—</span>';
+                document.getElementById('signalHistory').innerHTML = recentSignals.length > 0
+                    ? recentSignals.map(sig => {
+                        const time = new Date(sig.ts * 1000).toLocaleString('en-GB', { timeZone: 'UTC' });
+                        const wrPct = sig.wr != null ? (sig.wr * 100).toFixed(1) + '%' : '—';
+                        return `<tr>
+                            <td>${time}</td>
+                            <td class="dragon-id" style="color:${sig.color||'#00e5ff'}">${sig.dragon_id}</td>
+                            <td>${sig.tf}</td>
+                            <td>${sig.direction}</td>
+                            <td>$${sig.price?.toLocaleString('en', {maximumFractionDigits: 2})}</td>
+                            <td>${sig.strength != null ? sig.strength.toFixed(0) : '—'}</td>
+                            <td><span class="wr-badge ${sig.wr != null && sig.wr > 0.55 ? 'win' : 'loss'}">${wrPct}</span></td>
+                            <td>${outCell(ownOutcome(sig))}</td>
+                        </tr>`;
+                    }).join('')
+                    : '<tr><td colspan="8" class="no-data">No signals yet</td></tr>';
+
+                // ── Session heatmap ───────────────────────────────────────────
+                try {
+                    const sessionData = await fetch('/api/performance_by_session').then(r => r.json());
+                    const sessions = ['asian', 'lon_open', 'london', 'ny_open', 'ny', 'ny_aft', 'dead'];
+
+                    // If a TF filter is active, only show dragons/snipers for that TF
+                    let dragonIds = Object.keys(sessionData).sort();
+                    if (tfFilter || typeFilter) {
+                        const visibleIds = new Set(signals.map(s => s.dragon_id));
+                        dragonIds = dragonIds.filter(id => visibleIds.has(id));
+                    }
+
+                    document.getElementById('sessionBody').innerHTML = dragonIds.length > 0
+                        ? dragonIds.map(dragon => {
+                            const ds = sessionData[dragon] || {};
+                            return `<tr>
+                                <td style="font-weight:700">${dragon}</td>
+                                ${sessions.map(session => {
+                                    const d = ds[session];
+                                    if (!d) return `<td class="heatmap-cell empty">—</td>`;
+                                    const wr = d.wr, n = d.n_signals || 0;
+                                    if (wr === null) return `<td class="heatmap-cell empty">${n}×</td>`;
+                                    const cls = wr >= 70 ? 'hot' : wr >= 50 ? 'warm' : 'cold';
+                                    return `<td class="heatmap-cell ${cls}">${wr.toFixed(0)}%<br><span style="font-size:10px;opacity:0.7">${n}×</span></td>`;
+                                }).join('')}
+                            </tr>`;
+                        }).join('')
+                        : '<tr><td colspan="8" class="no-data">No session data for this filter</td></tr>';
+                } catch (err) {
+                    console.error('Session analytics error:', err);
+                    document.getElementById('sessionBody').innerHTML =
+                        '<tr><td colspan="8" class="no-data">Error loading session data</td></tr>';
+                }
+
+                // ── Charts ────────────────────────────────────────────────────
+                if (window.Chart) {
+                    const strengthValues = signals.map(s => s.strength || 0).filter(s => s > 0);
+
+                    // BUG-A10 FIX: destroy old instances before recreating
+                    if (_strengthChart) { _strengthChart.destroy(); _strengthChart = null; }
+                    if (_outcomeChart)  { _outcomeChart.destroy();  _outcomeChart  = null; }
+                    if (_equityChart)   { _equityChart.destroy();   _equityChart   = null; }
+
+                    // BUG-A1 FIX: 'histogram' is not a valid Chart.js 3.x type.
+                    // Use 'bar' with pre-bucketed data (already computed below).
+                    _strengthChart = new window.Chart(document.getElementById('strengthChart'), {
+                        type: 'bar',
+                        data: {
+                            labels: ['0–20', '20–40', '40–60', '60–80', '80–100'],
+                            datasets: [{
+                                label: 'Signal Count',
+                                data: [
+                                    strengthValues.filter(s => s < 20).length,
+                                    strengthValues.filter(s => s >= 20 && s < 40).length,
+                                    strengthValues.filter(s => s >= 40 && s < 60).length,
+                                    strengthValues.filter(s => s >= 60 && s < 80).length,
+                                    strengthValues.filter(s => s >= 80).length,
+                                ],
+                                backgroundColor: 'rgba(0,229,255,0.6)',
+                                borderColor: '#00e5ff',
+                                borderWidth: 1,
+                            }],
+                        },
+                        options: {
+                            indexAxis: 'y',
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                x: { grid: { color: '#1e2749' }, ticks: { color: '#8892b0' } },
+                                y: { grid: { color: '#1e2749' }, ticks: { color: '#8892b0' } },
+                            },
+                        },
+                    });
+
+                    _outcomeChart = new window.Chart(document.getElementById('outcomeChart'), {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Wins (own TF)', 'Losses (own TF)', 'Pending'],
+                            datasets: [{
+                                data: [totalW, totalL, signals.length - totalW - totalL],
+                                backgroundColor: ['#00e5ff', '#ff6b35', '#8892b0'],
+                            }],
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { labels: { color: '#8892b0' } } },
+                        },
+                    });
+
+                    // Equity curve — iterate oldest→newest for a running sum.
+                    // BUG-A6 FIX: use [...signals].reverse() instead of signals.reverse()
+                    // to avoid mutating the array in place (confusing if reused later).
+                    const equity = [0];
+                    let running = 0;
+                    for (const sig of [...signals].reverse()) {
+                        const v = ownOutcome(sig);
+                        if (v === 'WIN')       running += sig.kelly_bet || 100;
+                        else if (v === 'LOSS') running -= (sig.kelly_bet || 100) / 2;
+                        equity.push(running);
+                    }
+                    const finalPnl = equity[equity.length - 1];
+                    _equityChart = new window.Chart(document.getElementById('equityChart'), {
+                        type: 'line',
+                        data: {
+                            labels: equity.map((_, i) => i),
+                            datasets: [{
+                                label: 'Cumulative P&L ($)',
+                                data: equity,
+                                borderColor: finalPnl >= 0 ? '#00e5ff' : '#ff6b35',
+                                backgroundColor: finalPnl >= 0 ? 'rgba(0,229,255,0.1)' : 'rgba(255,107,53,0.1)',
+                                tension: 0.3,
+                                fill: true,
+                                pointRadius: 0,
+                            }],
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                x: { display: false },
+                                y: { grid: { color: '#1e2749' }, ticks: { color: '#8892b0' } },
+                            },
+                        },
+                    });
+                }
+            } catch (err) {
+                console.error('Failed to load analytics:', err);
+            }
+        }
+
+        function renderAllSignals() {
+            const data = window._allSignalsData || [];
+            const { col, dir } = window._allSignalsSort || { col: 'wr', dir: -1 };
+
+            // Update sort indicators
+            ['id','tf','direction','wr','wins','losses','pending','signals'].forEach(c => {
+                const el = document.getElementById('sort-' + c);
+                if (el) el.textContent = c === col ? (dir === -1 ? '▼' : '▲') : '';
+            });
+
+            const sorted = [...data].sort((a, b) => {
+                const av = a[col] ?? (col === 'wr' ? -1 : 0);
+                const bv = b[col] ?? (col === 'wr' ? -1 : 0);
+                if (typeof av === 'string') return dir * av.localeCompare(bv);
+                return dir * (bv - av);
+            });
+
+            document.getElementById('allSignalsCount').textContent =
+                `${sorted.length} signal${sorted.length !== 1 ? 's' : ''} with data`;
+
+            document.getElementById('topDragons').innerHTML = sorted.length > 0
+                ? sorted.map(d => {
+                    const wrPct = d.wr !== null ? (d.wr * 100).toFixed(1) : null;
+                    const badgeCls = wrPct === null ? '' : parseFloat(wrPct) >= 55 ? 'win' : 'loss';
+                    const dirColor = d.direction === 'UP' ? '#00e5ff' : '#ff6b35';
+                    return `<tr>
+                        <td class="dragon-id">${d.id}</td>
+                        <td style="color:#cdd6f4;font-size:12px;">${d.name || ''}</td>
+                        <td style="color:#8892b0;">${d.tf || ''}</td>
+                        <td style="color:${dirColor};font-weight:600;">${d.direction || ''}</td>
+                        <td><span class="wr-badge ${badgeCls}">${wrPct !== null ? wrPct + '%' : '—'}</span></td>
+                        <td style="color:#00e5ff;font-weight:600;">${d.wins}</td>
+                        <td style="color:#ff6b35;font-weight:600;">${d.losses}</td>
+                        <td style="color:#8892b0;">${d.pending}</td>
+                        <td class="signal-count">${d.signals}</td>
+                    </tr>`;
+                }).join('')
+                : '<tr><td colspan="9" class="no-data">No signals yet</td></tr>';
+        }
+
+        function sortAllSignals(col) {
+            const s = window._allSignalsSort;
+            if (s.col === col) {
+                s.dir *= -1; // flip direction
+            } else {
+                s.col = col;
+                s.dir = -1; // new column: descending first
+            }
+            renderAllSignals();
+        }
+
+        // BUG-A3 FIX: removed broken setInterval that referenced non-existent
+        // element "timeLbl" and threw TypeError every second in the console.
+        // shared_header.js already drives the clock via #shTime.
+
+        // BUG-A4 FIX: removed the duplicate WebSocket that analytics.html was
+        // opening alongside shared_header.js's own connection. That WS also
+        // referenced non-existent elements statusDot/priceDisplay, triggered
+        // loadAnalytics() on every tick (memory-leaking charts), and caused
+        // duplicate server connections. shared_header.js handles live price display.
+
+        // BUG-A2 FIX: replaced WS-triggered loadAnalytics (fired on every price
+        // tick, causing "canvas already in use" errors) with a 60-second interval.
+        // Analytics data doesn't need sub-minute refresh.
+        function init() {
+            loadAnalytics();
+            loadPolymarket();
+            setInterval(loadAnalytics, 60000);
+            setInterval(loadPolymarket, 60000);
+            document.getElementById('ana-tf').addEventListener('change', loadAnalytics);
+            document.getElementById('ana-type').addEventListener('change', loadAnalytics);
+        }
+
+        // ── Polymarket Paper Trading ──────────────────────────────────────────
+
+        async function loadPolymarket() {
+            try {
+                const [perfRes, tradesRes] = await Promise.all([
+                    fetch('/api/polymarket/performance'),
+                    fetch('/api/polymarket?limit=100'),
+                ]);
+                const perf   = await perfRes.json();
+                const trades = await tradesRes.json();
+                renderPolymarketPerf(perf);
+                renderPolymarketTrades(trades);
+            } catch (err) {
+                console.error('Polymarket load error:', err);
+            }
+        }
+
+        function renderPolymarketPerf(rows) {
+            // Aggregate coverage counters
+            let total = 0, resolved = 0, wins = 0, totalPnl = 0, evSum = 0, evN = 0;
+            for (const r of rows) {
+                total    += r.n_trades    || 0;
+                resolved += r.n_resolved  || 0;
+                if (r.n_resolved > 0 && r.paper_wr != null) wins += (r.paper_wr / 100) * r.n_resolved;
+                totalPnl += r.total_pnl_flat || 0;
+                if (r.avg_ev_per_dollar != null) { evSum += r.avg_ev_per_dollar; evN++; }
+            }
+            const pending   = total - resolved;
+            const paperWR   = resolved > 0 ? (wins / resolved * 100).toFixed(1) + '%' : '—';
+            const avgEV     = evN > 0 ? (evSum / evN).toFixed(4) : null;
+            const pnlSign   = totalPnl >= 0 ? '+' : '';
+
+            document.getElementById('pmTotal').textContent    = total;
+            document.getElementById('pmResolved').textContent = resolved;
+            document.getElementById('pmPending').textContent  = pending;
+            document.getElementById('pmPaperWR').textContent  = paperWR;
+
+            const pnlEl = document.getElementById('pmPnlFlat');
+            pnlEl.textContent = total > 0 ? `${pnlSign}$${totalPnl.toFixed(2)}` : '—';
+            pnlEl.className = 'value ' + (totalPnl > 0 ? 'pos' : totalPnl < 0 ? 'neg' : 'neutral');
+
+            const evEl = document.getElementById('pmAvgEV');
+            evEl.textContent = avgEV != null ? avgEV : '—';
+            evEl.className = 'value ' + (avgEV != null ? (avgEV > 0 ? 'pos' : 'neg') : 'neutral');
+
+            // Per-strategy rows — sort by avg_ev_per_dollar desc (nulls last)
+            const sorted = [...rows].sort((a, b) => {
+                const av = a.avg_ev_per_dollar ?? -99, bv = b.avg_ev_per_dollar ?? -99;
+                return bv - av;
+            });
+
+            const fmt = (v, decimals=1, suffix='') =>
+                v != null ? v.toFixed(decimals) + suffix : '—';
+
+            document.getElementById('pmPerfBody').innerHTML = sorted.length > 0
+                ? sorted.map(r => {
+                    const grey    = r.n_resolved === 0 ? ' class="pm-row-grey"' : '';
+                    const dirClr  = r.direction === 'UP' ? '#00e5ff' : '#ff6b35';
+                    const wrBadge = r.paper_wr != null
+                        ? `<span class="wr-badge ${r.paper_wr >= 55 ? 'win' : 'loss'}">${r.paper_wr.toFixed(1)}%</span>`
+                        : '<span style="color:#8892b0;">—</span>';
+                    const evCls   = r.avg_ev_per_dollar == null ? 'ev-neutral'
+                                  : r.avg_ev_per_dollar > 0 ? 'ev-pos' : 'ev-neg';
+                    const roiCls  = r.roi_flat_pct == null ? 'ev-neutral'
+                                  : r.roi_flat_pct > 0 ? 'ev-pos' : 'ev-neg';
+                    return `<tr${grey}>
+                        <td class="dragon-id">${r.dragon_id}</td>
+                        <td style="color:#8892b0;">${r.tf}</td>
+                        <td style="color:${dirClr};font-weight:600;">${r.direction}</td>
+                        <td style="color:#f59e0b;">${r.n_trades}</td>
+                        <td style="color:#8892b0;">${r.n_resolved}</td>
+                        <td>${wrBadge}</td>
+                        <td style="color:#cdd6f4;">${fmt(r.avg_entry_price, 3)}</td>
+                        <td class="${r.avg_prob_edge > 0 ? 'ev-pos' : 'ev-neg'}">${fmt(r.avg_prob_edge, 4)}</td>
+                        <td class="${evCls}">${fmt(r.avg_ev_per_dollar, 4)}</td>
+                        <td class="${roiCls}">${r.roi_flat_pct != null ? r.roi_flat_pct.toFixed(1) + '%' : '—'}</td>
+                        <td class="${r.total_pnl_flat >= 0 ? 'ev-pos' : 'ev-neg'}">${r.total_pnl_flat >= 0 ? '+' : ''}$${(r.total_pnl_flat||0).toFixed(2)}</td>
+                    </tr>`;
+                }).join('')
+                : '<tr><td colspan="11" class="no-data">No Polymarket trades logged yet — trades appear once the first signal fires.</td></tr>';
+        }
+
+        function renderPolymarketTrades(trades) {
+            document.getElementById('pmTradesBody').innerHTML = trades.length > 0
+                ? trades.map(t => {
+                    const dt      = new Date(t.logged_at * 1000).toISOString().slice(11,16) + ' ' +
+                                    new Date(t.logged_at * 1000).toISOString().slice(0,10);
+                    const dirClr  = t.direction === 'UP' ? '#00e5ff' : '#ff6b35';
+                    const evCls   = t.ev_per_dollar == null ? 'ev-neutral'
+                                  : t.ev_per_dollar > 0 ? 'ev-pos' : 'ev-neg';
+                    const outClr  = t.outcome === 'WIN' ? '#00e676'
+                                  : t.outcome === 'LOSS' ? '#ff6b35' : '#8892b0';
+                    const pnlTxt  = t.pnl_flat != null
+                        ? `<span style="color:${t.pnl_flat >= 0 ? '#00e676' : '#ff6b35'};font-weight:600;">${t.pnl_flat >= 0 ? '+' : ''}$${t.pnl_flat.toFixed(2)}</span>`
+                        : t.api_error
+                            ? `<span style="color:#8892b0;font-size:11px;">${t.api_error}</span>`
+                            : '<span style="color:#8892b0;">pending</span>';
+                    return `<tr>
+                        <td style="color:#8892b0;font-size:12px;">${dt}</td>
+                        <td class="dragon-id">${t.dragon_id}</td>
+                        <td style="color:#8892b0;">${t.tf}</td>
+                        <td style="color:${dirClr};font-weight:600;">${t.direction}</td>
+                        <td style="color:#cdd6f4;">${t.entry_price != null ? t.entry_price.toFixed(3) : '—'}</td>
+                        <td style="color:#8892b0;">${t.seconds_into_window ?? '—'}s</td>
+                        <td class="${evCls}">${t.ev_per_dollar != null ? t.ev_per_dollar.toFixed(4) : '—'}</td>
+                        <td style="color:${outClr};font-weight:600;">${t.outcome || '⏳'}</td>
+                        <td>${pnlTxt}</td>
+                    </tr>`;
+                }).join('')
+                : '<tr><td colspan="9" class="no-data">No Polymarket trades logged yet.</td></tr>';
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>

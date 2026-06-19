@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>🐉 Signal Timeline — Dragon Command Center</title>
+    <script src="/shared_header.js"></script>
+    <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+    <style>
+        /* ── Chart modal ───────────────────────────────────────────── */
+        #chart-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.88);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+        }
+        #chart-modal.open { display: flex; }
+        #chart-card {
+            background: #0f1424;
+            border: 1px solid #1e2749;
+            border-radius: 8px;
+            width: 92vw;
+            max-width: 1200px;
+            padding: 20px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.7);
+        }
+        #chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 14px;
+            gap: 12px;
+        }
+        #chart-meta { flex: 1; }
+        #chart-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #00e5ff;
+            margin-bottom: 6px;
+        }
+        #chart-detail {
+            font-size: 13px;
+            color: #8892b0;
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+        #chart-detail span b { color: #e6edf3; }
+        #chart-close {
+            background: none;
+            border: 1px solid #333;
+            color: #aaa;
+            font-size: 22px;
+            line-height: 1;
+            padding: 2px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        #chart-close:hover { border-color: #fff; color: #fff; }
+        #chart-container { height: 420px; border-radius: 4px; overflow: hidden; }
+        #chart-legend {
+            display: flex;
+            gap: 20px;
+            margin-top: 12px;
+            font-size: 12px;
+            color: #8892b0;
+        }
+        #chart-legend span { display: flex; align-items: center; gap: 6px; }
+        #chart-legend .dot {
+            width: 10px; height: 10px; border-radius: 50%; display: inline-block;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0e27;
+            color: #e0e0e0;
+            padding: 0;
+            line-height: 1.6;
+        }
+        .container {
+            padding: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #1a7f64;
+            padding-bottom: 20px;
+        }
+        h1 {
+            font-size: 2.4em;
+            color: #00ff88;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+        .controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        label {
+            font-weight: 600;
+            color: #a0a0ff;
+        }
+        input, select {
+            background: #1a1f3a;
+            color: #e0e0e0;
+            border: 1px solid #333;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 0.95em;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #00ff88;
+            box-shadow: 0 0 5px rgba(0, 255, 136, 0.3);
+        }
+        button {
+            background: linear-gradient(135deg, #00b386, #00ff88);
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        button:hover {
+            transform: scale(1.05);
+        }
+        button:active {
+            transform: scale(0.95);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #0f1424;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+        th {
+            background: linear-gradient(135deg, #1a3a40, #2a4a50);
+            padding: 15px;
+            text-align: left;
+            font-weight: 700;
+            border-bottom: 2px solid #1a7f64;
+            cursor: pointer;
+            user-select: none;
+        }
+        th:hover {
+            background: linear-gradient(135deg, #1a4a50, #2a5a60);
+        }
+        th.asc::after, th.desc::after {
+            margin-left: 5px;
+            font-size: 0.8em;
+        }
+        th.asc::after {
+            content: "▲";
+            color: #00ff88;
+        }
+        th.desc::after {
+            content: "▼";
+            color: #00ff88;
+        }
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #1a2a3a;
+            white-space: nowrap;
+        }
+        tr:hover {
+            background: #1a2540;
+        }
+
+        .dragon-cell {
+            font-weight: 700;
+            font-size: 1.1em;
+            letter-spacing: 1px;
+        }
+        .direction {
+            padding: 4px 12px;
+            border-radius: 3px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .direction.UP {
+            background: rgba(0, 229, 255, 0.2);
+            color: #00e5ff;
+        }
+        .direction.DOWN {
+            background: rgba(255, 107, 53, 0.2);
+            color: #ff6b35;
+        }
+
+        .outcome {
+            padding: 4px 12px;
+            border-radius: 3px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .outcome.WIN {
+            background: rgba(105, 255, 71, 0.2);
+            color: #69ff47;
+        }
+        .outcome.LOSS {
+            background: rgba(255, 107, 53, 0.2);
+            color: #ff6b35;
+        }
+        .outcome.pending {
+            background: rgba(160, 160, 255, 0.1);
+            color: #a0a0ff;
+        }
+
+        .number {
+            text-align: right;
+            font-family: "Courier New", monospace;
+            font-size: 0.95em;
+        }
+        .time {
+            font-family: "Courier New", monospace;
+            font-size: 0.9em;
+            color: #999;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 30px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #1a2a40, #2a3a50);
+            padding: 20px;
+            border-radius: 6px;
+            border-left: 4px solid #00ff88;
+        }
+        .stat-label {
+            font-size: 0.9em;
+            color: #a0a0ff;
+            margin-bottom: 8px;
+        }
+        .stat-value {
+            font-size: 2em;
+            font-weight: 700;
+            color: #00ff88;
+            font-family: "Courier New", monospace;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            table {
+                font-size: 0.85em;
+            }
+            td, th {
+                padding: 8px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation injected by shared_header.js -->
+
+    <div class="container">
+        <header>
+            <h1>🐉 Signal Timeline</h1>
+            <div class="controls">
+                <div class="filter-group">
+                    <label for="filter-type">Type:</label>
+                    <select id="filter-type">
+                        <option value="">All</option>
+                        <option value="dragon">Dragons</option>
+                        <option value="sniper">Snipers</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filter-dragon">Signal:</label>
+                    <select id="filter-dragon">
+                        <option value="">All</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filter-direction">Direction:</label>
+                    <select id="filter-direction">
+                        <option value="">All</option>
+                        <option value="UP">UP</option>
+                        <option value="DOWN">DOWN</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filter-tf">TF:</label>
+                    <select id="filter-tf">
+                        <option value="">All</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                    </select>
+                </div>
+                <button onclick="loadSignals()">Refresh</button>
+            </div>
+        </header>
+
+        <table id="signal-table">
+            <thead>
+                <tr>
+                    <th onclick="sortTable(0)">Time</th>
+                    <th onclick="sortTable(1)">Signal</th>
+                    <th>Type</th>
+                    <th onclick="sortTable(2)">TF</th>
+                    <th onclick="sortTable(3)">Direction</th>
+                    <th onclick="sortTable(4)">Entry Price</th>
+                    <th onclick="sortTable(5)">Strength</th>
+                    <th onclick="sortTable(6)">WR</th>
+                    <th onclick="sortTable(7)" title="Did next candle (matching signal TF) move in signal direction?">Outcome</th>
+                    <th title="Polymarket slot this signal maps to, and time left to buy before it resolves">Polymarket Slot</th>
+                </tr>
+            </thead>
+            <tbody id="signal-tbody">
+                <tr class="loading"><td colspan="10">Loading signals...</td></tr>
+            </tbody>
+        </table>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-label">Total Signals</div>
+                <div class="stat-value" id="stat-total">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Win Rate (own TF)</div>
+                <div class="stat-value" id="stat-wr">—</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Avg Strength</div>
+                <div class="stat-value" id="stat-avg-strength">0.0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trade chart modal -->
+    <div id="chart-modal" onclick="handleModalClick(event)">
+        <div id="chart-card">
+            <div id="chart-header">
+                <div id="chart-meta">
+                    <div id="chart-title"></div>
+                    <div id="chart-detail"></div>
+                </div>
+                <button id="chart-close" onclick="closeChart()">&#x2715;</button>
+            </div>
+            <div id="chart-container"></div>
+            <div id="chart-legend">
+                <span><span class="dot" style="background:#00e5ff"></span> Entry bar</span>
+                <span><span class="dot" style="background:#00e676"></span> WIN</span>
+                <span><span class="dot" style="background:#ff6b35"></span> LOSS</span>
+                <span><span class="dot" style="background:#888"></span> Pending</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Master data — never mutated after load. Filters/sort operate on copies.
+        let allSignals = [];
+        let _sigMap    = {};   // id → signal, for chart modal lookup
+        let _lwChart   = null; // active lightweight-charts instance
+        let sortColumn = 0;
+        let sortAsc = false;
+
+        async function loadSignals() {
+            try {
+                const response = await fetch('/api/signals?limit=500');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                allSignals = await response.json();
+                _sigMap = {};
+                allSignals.forEach(s => _sigMap[s.id] = s);
+                renderTable();
+                updateStats();
+            } catch (error) {
+                console.error('Failed to load signals:', error);
+                document.getElementById('signal-tbody').innerHTML =
+                    `<tr class="no-data"><td colspan="10">Failed to load signals</td></tr>`;
+            }
+        }
+
+        function getFilteredSignals() {
+            let filtered = allSignals;
+
+            const typeFilter = document.getElementById('filter-type').value;
+            if (typeFilter === 'dragon') {
+                filtered = filtered.filter(s => /^D\d+$/.test(s.dragon_id));
+            } else if (typeFilter === 'sniper') {
+                filtered = filtered.filter(s => !/^D\d+$/.test(s.dragon_id));
+            }
+
+            const dragonFilter = document.getElementById('filter-dragon').value;
+            if (dragonFilter) {
+                filtered = filtered.filter(s => s.dragon_id === dragonFilter);
+            }
+
+            const directionFilter = document.getElementById('filter-direction').value;
+            if (directionFilter) {
+                filtered = filtered.filter(s => s.direction === directionFilter);
+            }
+
+            // BUG-S1 FIX: TF filter
+            const tfFilter = document.getElementById('filter-tf').value;
+            if (tfFilter) {
+                filtered = filtered.filter(s => s.tf === tfFilter);
+            }
+
+            return filtered;
+        }
+
+        // Returns filtered signals sorted for display without mutating allSignals.
+        // BUG-S2 FIX: old sortTable replaced allSignals with the filtered subset,
+        // causing subsequent filter changes to lose the non-visible signals.
+        function ownOutcome(sig) {
+            return sig.tf === '5m' ? sig.outcome_5m
+                 : sig.tf === '15m' ? sig.outcome_15m
+                 : sig.outcome_1h;
+        }
+
+        function getSortedFilteredSignals() {
+            const filtered = getFilteredSignals();
+            const keys = ['ts', 'dragon_id', 'tf', 'direction', 'price', 'strength', 'wr', '_outcome'];
+            const key = keys[sortColumn];
+            return [...filtered].sort((a, b) => {
+                const aVal = key === '_outcome' ? (ownOutcome(a) ?? '') : (a[key] ?? '');
+                const bVal = key === '_outcome' ? (ownOutcome(b) ?? '') : (b[key] ?? '');
+                const cmp = aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
+                return sortAsc ? cmp : -cmp;
+            });
+        }
+
+        function renderTable() {
+            const sorted = getSortedFilteredSignals();
+            const tbody = document.getElementById('signal-tbody');
+
+            if (!sorted.length) {
+                tbody.innerHTML = '<tr class="no-data"><td colspan="10">No signals found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = sorted.map(sig => {
+                const time = new Date(sig.ts * 1000).toLocaleString();
+                const outCell = o => o
+                    ? `<span class="outcome ${o}">${o}</span>`
+                    : '<span class="outcome pending">—</span>';
+
+                const isDragon = /^D\d+$/.test(sig.dragon_id);
+                const typeLabel = isDragon
+                    ? `<span style="color:#00e676;font-size:.75em;font-weight:700;padding:1px 5px;border-radius:3px;background:rgba(0,230,118,.12)">Dragon</span>`
+                    : `<span style="color:#ff9d00;font-size:.75em;font-weight:700;padding:1px 5px;border-radius:3px;background:rgba(255,157,0,.12)">Sniper</span>`;
+
+                const wrPct       = sig.wr != null ? (sig.wr * 100).toFixed(1) + '%' : '—';
+                const strengthStr = sig.strength != null ? sig.strength.toFixed(0) : '—';
+
+                // Polymarket slot: signal fires a few seconds after bar close, so
+                // Math.floor(ts/period)*period = that bar's close = next candle's open = slot start.
+                // Slot end = resolution time. Buy deadline = slot end − 30s (market too certain after).
+                const TF_S      = {'5m': 300, '15m': 900, '1h': 3600};
+                const period    = TF_S[sig.tf] || 900;
+                const slotStart = Math.floor(sig.ts / period) * period;  // outcome candle open
+                const slotEnd   = slotStart + period;                     // market resolution time
+                const deadline  = slotEnd - 30;
+                const nowSec    = Date.now() / 1000;
+                const secsLeft  = Math.floor(deadline - nowSec);
+
+                const fmtT = ts => new Date(ts * 1000).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+                const slotLabel = `${fmtT(slotStart)} → ${fmtT(slotEnd)}`;
+
+                let buyCell;
+                if (secsLeft > 0) {
+                    const m   = Math.floor(secsLeft / 60), s = secsLeft % 60;
+                    const cnt = m > 0 ? `${m}m ${String(s).padStart(2,'0')}s` : `${s}s`;
+                    const col = secsLeft < 90 ? '#ff4444' : secsLeft < 300 ? '#ff9d00' : '#00e676';
+                    const ico = secsLeft < 90 ? '⚡ ' : '';
+                    buyCell = `<div style="text-align:center;line-height:1.5">
+                        <div style="color:#8892b0;font-size:.72em;letter-spacing:.3px">${slotLabel}</div>
+                        <div style="color:${col};font-weight:700;font-size:.88em">${ico}${cnt} left</div>
+                    </div>`;
+                } else {
+                    buyCell = `<div style="color:#3a4060;font-size:.78em;text-align:center">${slotLabel}</div>`;
+                }
+
+                return `<tr data-id="${sig.id}" onclick="openChart(${sig.id})" style="cursor:pointer">
+                    <td class="time">${time}</td>
+                    <td class="dragon-cell" style="color:${sig.color || '#fff'}">${sig.dragon_id}</td>
+                    <td>${typeLabel}</td>
+                    <td>${sig.tf}</td>
+                    <td><span class="direction ${sig.direction}">${sig.direction}</span></td>
+                    <td class="number">$${sig.price.toFixed(2)}</td>
+                    <td class="number">${strengthStr}</td>
+                    <td class="number">${wrPct}</td>
+                    <td>${outCell(ownOutcome(sig))}</td>
+                    <td style="text-align:center">${buyCell}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function sortTable(col) {
+            if (sortColumn === col) {
+                sortAsc = !sortAsc;
+            } else {
+                sortColumn = col;
+                sortAsc = true;
+            }
+            // Use onclick attr matching so the Type column (no onclick) doesn't shift indices
+            document.querySelectorAll('#signal-table thead th').forEach(th => {
+                th.classList.remove('asc', 'desc');
+                const m = th.getAttribute('onclick')?.match(/sortTable\((\d+)\)/);
+                if (m && parseInt(m[1]) === col) th.classList.add(sortAsc ? 'asc' : 'desc');
+            });
+            // BUG-S2 FIX: don't touch allSignals — getSortedFilteredSignals handles sort
+            renderTable();
+        }
+
+        function wrStr(signals, col) {
+            const with_o = signals.filter(s => s[col]);
+            if (!with_o.length) return '—';
+            return (with_o.filter(s => s[col] === 'WIN').length / with_o.length * 100).toFixed(1) + '%';
+        }
+
+        function updateStats() {
+            const filtered = getFilteredSignals();
+            document.getElementById('stat-total').textContent = filtered.length;
+            // WR uses each signal's own TF outcome — the only meaningful metric
+            const withOutcome = filtered.filter(s => ownOutcome(s));
+            const wr = withOutcome.length
+                ? (withOutcome.filter(s => ownOutcome(s) === 'WIN').length / withOutcome.length * 100).toFixed(1) + '%'
+                : '—';
+            document.getElementById('stat-wr').textContent = wr;
+            const avgStrength = filtered.length
+                ? filtered.reduce((s, sig) => s + (sig.strength || 0), 0) / filtered.length
+                : 0;
+            document.getElementById('stat-avg-strength').textContent = filtered.length ? avgStrength.toFixed(1) : '—';
+        }
+
+        async function populateDragonFilter() {
+            const select = document.getElementById('filter-dragon');
+            try {
+                const [dRes, sRes] = await Promise.all([fetch('/api/dragons'), fetch('/api/snipers')]);
+                const dragons = await dRes.json();
+                const snipers = await sRes.json();
+
+                const dGrp = document.createElement('optgroup');
+                dGrp.label = 'Dragons';
+                Object.keys(dragons).sort().forEach(did => {
+                    const opt = document.createElement('option');
+                    opt.value = did;
+                    opt.textContent = `${did} — ${dragons[did].name}`;
+                    dGrp.appendChild(opt);
+                });
+                select.appendChild(dGrp);
+
+                const sGrp = document.createElement('optgroup');
+                sGrp.label = 'Snipers';
+                Object.keys(snipers).sort().forEach(sid => {
+                    const opt = document.createElement('option');
+                    opt.value = sid;
+                    opt.textContent = `${sid} — ${snipers[sid].name}`;
+                    sGrp.appendChild(opt);
+                });
+                select.appendChild(sGrp);
+            } catch (error) {
+                console.error('Failed to load signal list:', error);
+            }
+        }
+
+        window.addEventListener('load', () => {
+            populateDragonFilter();
+            loadSignals();
+            setInterval(loadSignals, 30000);
+            setInterval(renderTable, 5000);   // keep Polymarket countdown live without re-fetching
+        });
+
+        // Rebuild display on any filter change (allSignals untouched)
+        document.getElementById('filter-type').addEventListener('change',      () => { renderTable(); updateStats(); });
+        document.getElementById('filter-dragon').addEventListener('change',    () => { renderTable(); updateStats(); });
+        document.getElementById('filter-direction').addEventListener('change', () => { renderTable(); updateStats(); });
+        document.getElementById('filter-tf').addEventListener('change',        () => { renderTable(); updateStats(); });
+
+        // ── Trade chart modal ──────────────────────────────────────────────────
+
+        const _TF_PERIOD = { '5m': 300, '15m': 900, '1h': 3600 };
+
+        function handleModalClick(e) {
+            if (e.target === document.getElementById('chart-modal')) closeChart();
+        }
+
+        function closeChart() {
+            document.getElementById('chart-modal').classList.remove('open');
+            if (_lwChart) { _lwChart.remove(); _lwChart = null; }
+        }
+
+        async function openChart(sigId) {
+            const sig = _sigMap[sigId];
+            if (!sig) return;
+
+            const modal = document.getElementById('chart-modal');
+            modal.classList.add('open');
+
+            // ── Header ────────────────────────────────────────────────────────
+            const outcome  = ownOutcome(sig);
+            const dirColor = sig.direction === 'UP' ? '#00e5ff' : '#ff6b35';
+            const outBadge = outcome
+                ? `<span style="color:${outcome==='WIN'?'#00e676':'#ff6b35'};font-weight:700">${outcome}</span>`
+                : `<span style="color:#555">pending</span>`;
+
+            document.getElementById('chart-title').innerHTML =
+                `<span style="color:${sig.color||'#00e5ff'}">${sig.dragon_id}</span>&nbsp;&nbsp;` +
+                `<span style="color:${dirColor}">${sig.direction}</span>&nbsp;&nbsp;` +
+                `${sig.tf}&nbsp;&nbsp;` +
+                `${outBadge}`;
+
+            document.getElementById('chart-detail').innerHTML =
+                `<span>Entry <b>$${sig.price.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})}</b></span>` +
+                `<span>WR <b>${sig.wr != null ? (sig.wr*100).toFixed(1)+'%' : '—'}</b></span>` +
+                `<span>Strength <b>${sig.strength != null ? sig.strength.toFixed(0) : '—'}</b></span>` +
+                `<span>Time <b>${new Date(sig.ts*1000).toLocaleString()}</b></span>`;
+
+            // ── Destroy previous chart ────────────────────────────────────────
+            if (_lwChart) { _lwChart.remove(); _lwChart = null; }
+            const container = document.getElementById('chart-container');
+            container.innerHTML = '<div style="color:#555;padding:30px;text-align:center">Loading chart…</div>';
+
+            // ── Fetch candles ─────────────────────────────────────────────────
+            let candles;
+            try {
+                const res = await fetch(`/api/chart_data?tf=${sig.tf}&center_ts=${sig.ts}&bars=50`);
+                const body = await res.json();
+                if (res.status === 404 || !Array.isArray(body)) {
+                    container.innerHTML = '<div style="color:#ff6b35;padding:30px;text-align:center">Restart the server to enable charts<br><small style="color:#555">uvicorn server:app --host 0.0.0.0 --port 8080</small></div>';
+                    return;
+                }
+                if (res.status >= 500) {
+                    container.innerHTML = `<div style="color:#ff6b35;padding:30px;text-align:center">Server error loading chart</div>`;
+                    return;
+                }
+                candles = body;
+            } catch (e) {
+                container.innerHTML = '<div style="color:#ff6b35;padding:30px;text-align:center">Failed to reach server</div>';
+                return;
+            }
+            if (!candles.length) {
+                container.innerHTML = '<div style="color:#555;padding:30px;text-align:center">No Binance data for this time range</div>';
+                return;
+            }
+
+            container.innerHTML = '';
+
+            // ── Build chart ───────────────────────────────────────────────────
+            _lwChart = LightweightCharts.createChart(container, {
+                width:  container.clientWidth,
+                height: 420,
+                layout: { background: { color: '#080c1e' }, textColor: '#c0c8e0' },
+                grid:   { vertLines: { color: '#141930' }, horzLines: { color: '#141930' } },
+                crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+                rightPriceScale: { borderColor: '#1e2749' },
+                timeScale: { borderColor: '#1e2749', timeVisible: true, secondsVisible: false },
+            });
+
+            const cs = _lwChart.addCandlestickSeries({
+                upColor:        '#00e676', downColor:        '#ff4d4d',
+                borderUpColor:  '#00e676', borderDownColor:  '#ff4d4d',
+                wickUpColor:    '#00e676', wickDownColor:    '#ff4d4d',
+            });
+            cs.setData(candles);
+
+            // Entry price — dashed horizontal line
+            cs.createPriceLine({
+                price:     sig.price,
+                color:     '#00e5ff',
+                lineWidth: 1,
+                lineStyle: LightweightCharts.LineStyle.Dashed,
+                title:     'Entry',
+            });
+
+            // The signal fires a few seconds AFTER a bar closes.
+            // Math.floor(ts/period)*period gives the bar that just opened (= next bar).
+            // Entry bar = the one that closed = barCloseTs - period.
+            const period       = _TF_PERIOD[sig.tf] || 900;
+            const barCloseTs   = Math.floor(sig.ts / period) * period;
+            const entryBarTime = barCloseTs - period;   // bar whose close triggered the signal
+            const outcomeTime  = barCloseTs;            // next bar = the one we predicted
+
+            // Markers: entry arrow + outcome result
+            const markers = [
+                {
+                    time:     entryBarTime,
+                    position: sig.direction === 'UP' ? 'belowBar' : 'aboveBar',
+                    shape:    sig.direction === 'UP' ? 'arrowUp'  : 'arrowDown',
+                    color:    '#00e5ff',
+                    text:     sig.dragon_id,
+                },
+            ];
+
+            if (outcome) {
+                markers.push({
+                    time:     outcomeTime,
+                    position: outcome === 'WIN' ? 'belowBar' : 'aboveBar',
+                    shape:    'circle',
+                    color:    outcome === 'WIN' ? '#00e676' : '#ff4d4d',
+                    text:     outcome,
+                });
+            }
+
+            cs.setMarkers(markers);
+            _lwChart.timeScale().fitContent();
+
+            // Resize chart when window resizes
+            const ro = new ResizeObserver(() => {
+                if (_lwChart) _lwChart.applyOptions({ width: container.clientWidth });
+            });
+            ro.observe(container);
+        }
+
+        // Close modal on Escape key
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeChart(); });
+    </script>
+</body>
+</html>

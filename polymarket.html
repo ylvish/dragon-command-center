@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>🎰 Polymarket Paper Trading — Dragon Command Center</title>
+    <script src="/shared_header.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0e27;
+            color: #e6edf3;
+            min-height: 100vh;
+        }
+
+        .content { padding: 24px 28px; max-width: 1700px; margin: 0 auto; }
+
+        .page-title {
+            font-size: 22px; font-weight: 700; margin-bottom: 6px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .page-sub { color: #8892b0; font-size: 13px; margin-bottom: 24px; line-height: 1.6; }
+        .page-sub b { color: #cdd6f4; }
+
+        /* ── Stat boxes ─────────────────────────────────────── */
+        .stat-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 12px; margin-bottom: 24px;
+        }
+        .stat-box {
+            background: #161b2e; border: 1px solid #1e2749;
+            border-radius: 8px; padding: 14px 16px;
+        }
+        .stat-box .lbl { font-size: 11px; color: #8892b0; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+        .stat-box .val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .val.pos { color: #00e676; }
+        .val.neg { color: #ff4444; }
+        .val.neu { color: #cdd6f4; }
+        .val.warn { color: #ffd700; }
+
+        /* ── Cards ──────────────────────────────────────────── */
+        .card {
+            background: #161b2e; border: 1px solid #1e2749;
+            border-radius: 10px; margin-bottom: 24px; overflow: hidden;
+        }
+        .card-head {
+            padding: 14px 18px; border-bottom: 1px solid #1e2749;
+            font-size: 13px; font-weight: 700; color: #cdd6f4;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .card-head .sub { font-size: 11px; color: #8892b0; font-weight: 400; }
+        .tbl-wrap { overflow-x: auto; }
+
+        /* ── Tables ─────────────────────────────────────────── */
+        table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        thead th {
+            padding: 9px 12px; text-align: left; font-size: 11px;
+            font-weight: 600; color: #8892b0; text-transform: uppercase;
+            letter-spacing: .05em; border-bottom: 1px solid #1e2749;
+            white-space: nowrap; background: #0f1424;
+            cursor: pointer; user-select: none;
+        }
+        thead th:hover { color: #cdd6f4; }
+        tbody tr { border-bottom: 1px solid #1a1f3a; }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: rgba(255,255,255,.03); }
+        tbody td { padding: 8px 12px; vertical-align: middle; white-space: nowrap; }
+
+        .no-data { padding: 28px; text-align: center; color: #8892b0; font-size: 13px; }
+
+        /* ── Badges ─────────────────────────────────────────── */
+        .badge {
+            display: inline-block; padding: 2px 7px; border-radius: 4px;
+            font-size: 11px; font-weight: 700;
+        }
+        .badge-up   { background: rgba(0,230,118,.12); color: #00e676; border: 1px solid rgba(0,230,118,.3); }
+        .badge-dn   { background: rgba(255,68,68,.12);  color: #ff6b35; border: 1px solid rgba(255,68,68,.3); }
+        .badge-win  { background: rgba(0,230,118,.15); color: #00e676; }
+        .badge-loss { background: rgba(255,68,68,.15);  color: #ff4444; }
+        .badge-pend { background: rgba(139,148,158,.1); color: #8892b0; }
+
+        .wr-chip {
+            display: inline-block; padding: 2px 8px; border-radius: 4px;
+            font-size: 12px; font-weight: 700;
+        }
+        .wr-good { background: rgba(0,230,118,.15); color: #00e676; }
+        .wr-bad  { background: rgba(255,68,68,.15);  color: #ff4444; }
+
+        .ev-pos { color: #00e676; font-weight: 600; }
+        .ev-neg { color: #ff4444; font-weight: 600; }
+        .ev-neu { color: #8892b0; }
+
+        .sid { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 3px;
+               background: #1e2749; color: #a78bfa; }
+
+        /* ── Signal detail modal ─────────────────────────────── */
+        #pmModal {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,.75); z-index: 9000;
+            align-items: center; justify-content: center;
+        }
+        #pmModal.open { display: flex; }
+        #pmCard {
+            background: #0f1424; border: 1px solid #1e2749; border-radius: 10px;
+            width: 92vw; max-width: 640px; max-height: 90vh;
+            overflow-y: auto; padding: 24px; position: relative;
+        }
+        #pmCard .close-btn {
+            position: absolute; top: 14px; right: 16px;
+            background: none; border: none; color: #8892b0;
+            font-size: 18px; cursor: pointer; padding: 4px 8px;
+        }
+        #pmCard .close-btn:hover { color: #fff; }
+        #pmCard h3 { font-size: 16px; margin-bottom: 16px; color: #a78bfa; }
+
+        .detail-grid {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 10px; margin-bottom: 16px;
+        }
+        .detail-item { background: #161b2e; border-radius: 6px; padding: 10px 12px; }
+        .detail-item .d-lbl { font-size: 10px; color: #8892b0; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+        .detail-item .d-val { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+        .price-bar {
+            background: #1a1f3a; border-radius: 6px; padding: 12px 16px;
+            margin-bottom: 14px; display: flex; gap: 24px; align-items: center;
+        }
+        .price-bar .pb-item { display: flex; flex-direction: column; gap: 3px; }
+        .price-bar .pb-lbl { font-size: 10px; color: #8892b0; text-transform: uppercase; letter-spacing: .06em; }
+        .price-bar .pb-val { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .pb-up { color: #00e676; }
+        .pb-dn { color: #ff6b35; }
+
+        .market-link { color: #a78bfa; text-decoration: none; font-size: 12px; }
+        .market-link:hover { text-decoration: underline; }
+
+        .outcome-bar {
+            display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+            border-radius: 6px; margin-top: 14px;
+            border: 1px solid #1e2749;
+        }
+        .outcome-bar.win  { background: rgba(0,230,118,.08); border-color: rgba(0,230,118,.3); }
+        .outcome-bar.loss { background: rgba(255,68,68,.08);  border-color: rgba(255,68,68,.3); }
+        .outcome-bar.pend { background: rgba(139,148,158,.05); }
+        .outcome-bar .ob-out { font-size: 18px; font-weight: 700; }
+        .outcome-bar .ob-pnl { font-size: 13px; }
+
+        /* ── Refresh bar ─────────────────────────────────────── */
+        .refresh-bar {
+            display: flex; align-items: center; gap: 12px;
+            margin-bottom: 18px; font-size: 12px; color: #8892b0;
+        }
+        .refresh-bar button {
+            padding: 5px 12px; border-radius: 4px; cursor: pointer;
+            background: #1e2749; border: 1px solid #30363d;
+            color: #cdd6f4; font-size: 12px;
+        }
+        .refresh-bar button:hover { background: #2d3561; }
+        #lastRefresh { margin-left: auto; }
+
+        /* ── Sort arrows ─────────────────────────────────────── */
+        .sort-arrow { display: inline-block; margin-left: 3px; opacity: .5; }
+        .sort-arrow.active { opacity: 1; color: #a78bfa; }
+    </style>
+</head>
+<body>
+<div class="content">
+    <div class="page-title">🎰 Polymarket Paper Trading</div>
+    <p class="page-sub">
+        Every signal is logged against the live Polymarket 5-minute BTC up/down market at fire time.
+        No real money — this is a live dataset builder. Positive <b>avg EV/$</b> over a large
+        <b>n resolved</b> means the crowd underprices that strategy and it's a go-live candidate.
+    </p>
+
+    <div class="refresh-bar">
+        <button onclick="loadAll()">↻ Refresh</button>
+        <span id="lastRefresh">—</span>
+    </div>
+
+    <!-- Summary stats -->
+    <div class="stat-row" id="statRow">
+        <div class="stat-box"><div class="lbl">Total Logged</div><div class="val neu" id="sTotal">—</div></div>
+        <div class="stat-box"><div class="lbl">Resolved</div><div class="val neu" id="sResolved">—</div></div>
+        <div class="stat-box"><div class="lbl">Pending</div><div class="val warn" id="sPending">—</div></div>
+        <div class="stat-box"><div class="lbl">Paper WR</div><div class="val neu" id="sWR">—</div></div>
+        <div class="stat-box"><div class="lbl">Total Kelly P&L</div><div class="val neu" id="sPnl">—</div></div>
+        <div class="stat-box"><div class="lbl">Avg EV/$</div><div class="val neu" id="sEV">—</div></div>
+        <div class="stat-box"><div class="lbl">API Success %</div><div class="val neu" id="sApiOk">—</div></div>
+    </div>
+
+    <!-- Per-strategy performance -->
+    <div class="card">
+        <div class="card-head">
+            Per-Strategy Performance
+            <span class="sub">Click column headers to sort · Grey = no resolved trades yet</span>
+        </div>
+        <div class="tbl-wrap">
+        <table id="perfTable">
+            <thead>
+                <tr>
+                    <th onclick="sortPerf('dragon_id')">Strategy <span class="sort-arrow" id="pa-dragon_id"></span></th>
+                    <th onclick="sortPerf('tf')">TF <span class="sort-arrow" id="pa-tf"></span></th>
+                    <th onclick="sortPerf('direction')">Dir <span class="sort-arrow" id="pa-direction"></span></th>
+                    <th onclick="sortPerf('n_trades')">Logged <span class="sort-arrow" id="pa-n_trades"></span></th>
+                    <th onclick="sortPerf('n_resolved')">Resolved <span class="sort-arrow" id="pa-n_resolved"></span></th>
+                    <th onclick="sortPerf('paper_wr')">Paper WR <span class="sort-arrow" id="pa-paper_wr"></span></th>
+                    <th onclick="sortPerf('avg_entry_price')">Avg Token Price <span class="sort-arrow" id="pa-avg_entry_price"></span></th>
+                    <th onclick="sortPerf('avg_prob_edge')">Avg Edge <span class="sort-arrow" id="pa-avg_prob_edge"></span></th>
+                    <th onclick="sortPerf('avg_ev_per_dollar')">Avg EV/$ <span class="sort-arrow" id="pa-avg_ev_per_dollar">▼</span></th>
+                    <th onclick="sortPerf('roi_kelly_pct')">Kelly ROI <span class="sort-arrow" id="pa-roi_kelly_pct"></span></th>
+                    <th onclick="sortPerf('total_pnl_kelly')">Kelly P&L <span class="sort-arrow" id="pa-total_pnl_kelly"></span></th>
+                </tr>
+            </thead>
+            <tbody id="perfBody"><tr><td colspan="11" class="no-data">Loading…</td></tr></tbody>
+        </table>
+        </div>
+    </div>
+
+    <!-- Recent trades — full detail -->
+    <div class="card">
+        <div class="card-head">
+            Recent Paper Trades (last 200)
+            <span class="sub">Click any row to see full market detail</span>
+        </div>
+        <div class="tbl-wrap">
+        <table id="tradesTable">
+            <thead>
+                <tr>
+                    <th>Time (UTC)</th>
+                    <th>Strategy</th>
+                    <th>TF</th>
+                    <th>Dir</th>
+                    <th>Market Window</th>
+                    <th title="BTC price when signal fired">BTC $</th>
+                    <th title="UP token price at entry (probability market goes UP)">↑ UP Price</th>
+                    <th title="DN token price at entry (probability market goes DOWN)">↓ DN Price</th>
+                    <th title="Price of the token matching signal direction">Entry Token</th>
+                    <th title="Seconds after window open when signal fired">Secs In</th>
+                    <th title="Expected value per dollar wagered">EV/$</th>
+                    <th title="Kelly-sized virtual stake ($1000 bankroll, quarter-Kelly)">Kelly $</th>
+                    <th>Outcome</th>
+                    <th>Kelly P&L</th>
+                </tr>
+            </thead>
+            <tbody id="tradesBody"><tr><td colspan="14" class="no-data">Loading…</td></tr></tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+<!-- Trade detail modal -->
+<div id="pmModal" onclick="if(event.target===this)closeModal()">
+    <div id="pmCard">
+        <button class="close-btn" onclick="closeModal()">✕</button>
+        <h3 id="mdTitle">Trade Detail</h3>
+
+        <div class="price-bar" id="mdPriceBar">
+            <div class="pb-item">
+                <div class="pb-lbl">↑ UP Token</div>
+                <div class="pb-val pb-up" id="mdUp">—</div>
+            </div>
+            <div class="pb-item">
+                <div class="pb-lbl">↓ DN Token</div>
+                <div class="pb-val pb-dn" id="mdDn">—</div>
+            </div>
+            <div class="pb-item">
+                <div class="pb-lbl">Entry Token</div>
+                <div class="pb-val" id="mdEntry">—</div>
+            </div>
+            <div class="pb-item" style="margin-left:auto;">
+                <div class="pb-lbl">BTC at Fire</div>
+                <div class="pb-val" id="mdBtc" style="color:#58a6ff;">—</div>
+            </div>
+        </div>
+
+        <div class="detail-grid">
+            <div class="detail-item">
+                <div class="d-lbl">Fired At (UTC)</div>
+                <div class="d-val" id="mdFiredUtc" style="font-size:13px;font-variant-numeric:tabular-nums;">—</div>
+            </div>
+            <div class="detail-item">
+                <div class="d-lbl">Fired At (IST)</div>
+                <div class="d-val" id="mdFiredIst" style="font-size:13px;color:#a78bfa;font-variant-numeric:tabular-nums;">—</div>
+            </div>
+            <div class="detail-item">
+                <div class="d-lbl">Market Slug</div>
+                <div class="d-val" id="mdSlug" style="font-size:12px;color:#a78bfa;word-break:break-all;">—</div>
+            </div>
+            <div class="detail-item">
+                <div class="d-lbl">Window (UTC)</div>
+                <div class="d-val" id="mdWindow" style="font-size:13px;">—</div>
+            </div>
+            <div class="detail-item">
+                <div class="d-lbl">Elapsed Into Window</div>
+                <div class="d-val" id="mdSecs">—</div>
+            </div>
+            <div class="detail-item">
+                <div class="d-lbl">Signal WR</div>
+                <div class="d-val" id="mdWR">—</div>
+            </div>
+            <div class="detail-item">
+                <div class="d-lbl">Prob Edge</div>
+                <div class="d-val" id="mdEdge">—</div>
+            </div>
+            <div class="detail-item">
+                <div class="d-lbl">EV per Dollar</div>
+                <div class="d-val" id="mdEV">—</div>
+            </div>
+            <div class="detail-item">
+                <div class="d-lbl">Kelly Stake</div>
+                <div class="d-val" id="mdKelly">—</div>
+            </div>
+        </div>
+
+        <div id="mdApiErr" style="display:none;padding:8px 12px;border-radius:5px;background:rgba(255,68,68,.1);border:1px solid rgba(255,68,68,.3);font-size:12px;color:#ff8888;margin-bottom:12px;"></div>
+
+        <div class="outcome-bar pend" id="mdOutcomeBar">
+            <span class="ob-out" id="mdOutcome">⏳ Pending</span>
+            <span class="ob-pnl" id="mdPnl"></span>
+        </div>
+
+        <div style="margin-top:14px;font-size:11px;color:#8892b0;">
+            <a id="mdPmLink" href="#" target="_blank" class="market-link" style="display:none;">
+                🔗 Open on Polymarket →
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────
+let allPerf   = [];
+let allTrades = [];
+let perfSort  = { key: 'avg_ev_per_dollar', asc: false };
+
+// ── Helpers ────────────────────────────────────────────────────────────
+const fmt = (v, d=2, suf='') => v != null && isFinite(v) ? v.toFixed(d) + suf : '—';
+const fmtUSD = v => v != null ? '$' + Number(v).toLocaleString('en-US', {minimumFractionDigits:2,maximumFractionDigits:2}) : '—';
+function toIST(ts) {
+    if (!ts) return '—';
+    const d = new Date((ts + 19800) * 1000);   // UTC+5:30 = +19800s
+    return d.toISOString().slice(11,19) + ' IST';
+}
+function fmtTs(ts) {
+    if (!ts) return '—';
+    const d = new Date(ts * 1000);
+    const utc = d.toISOString().slice(0,10) + ' ' + d.toISOString().slice(11,19) + ' UTC';
+    const ist = toIST(ts);
+    return `${utc}<br><span style="color:#a78bfa;font-size:10px">${ist}</span>`;
+}
+function fmtTsPlain(ts) {
+    if (!ts) return '—';
+    const d = new Date(ts * 1000);
+    return d.toISOString().slice(0,10) + ' ' + d.toISOString().slice(11,19) + ' UTC';
+}
+function fmtWindow(ws, we) {
+    if (!ws) return '—';
+    const s = new Date(ws * 1000).toISOString().slice(11,19);
+    const e = new Date(we * 1000).toISOString().slice(11,19);
+    return `${s} – ${e} UTC`;
+}
+function fmtElapsed(secs) {
+    if (secs == null) return '—';
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return m > 0 ? `${m}m ${s}s` : `${s}s`;
+}
+
+// ── Load data ──────────────────────────────────────────────────────────
+async function loadAll() {
+    try {
+        const [perfRes, tradesRes] = await Promise.all([
+            fetch('/api/polymarket/performance'),
+            fetch('/api/polymarket?limit=200'),
+        ]);
+        allPerf   = await perfRes.json();
+        allTrades = await tradesRes.json();
+        renderStats();
+        renderPerf();
+        renderTrades();
+        document.getElementById('lastRefresh').textContent =
+            'Updated ' + new Date().toISOString().slice(11,19) + ' UTC';
+    } catch(e) {
+        console.error('load error:', e);
+    }
+}
+
+// ── Summary stats ──────────────────────────────────────────────────────
+function renderStats() {
+    let total=0, resolved=0, wins=0, totalPnl=0, evSum=0, evN=0, apiOk=0;
+    for (const r of allPerf) {
+        total    += r.n_trades    || 0;
+        resolved += r.n_resolved  || 0;
+        if (r.n_resolved > 0 && r.paper_wr != null) wins += (r.paper_wr/100) * r.n_resolved;
+        totalPnl += r.total_pnl_kelly || 0;
+        if (r.avg_ev_per_dollar != null) { evSum += r.avg_ev_per_dollar; evN++; }
+    }
+    // API success from trades
+    const noErr = allTrades.filter(t => !t.api_error).length;
+    const apiPct = allTrades.length > 0 ? (noErr / allTrades.length * 100) : null;
+
+    const paperWR = resolved > 0 ? (wins/resolved*100).toFixed(1)+'%' : '—';
+    const avgEV   = evN > 0 ? evSum/evN : null;
+    const sign    = totalPnl >= 0 ? '+' : '';
+    const pend    = total - resolved;
+
+    set('sTotal',    total || '—',    'neu');
+    set('sResolved', resolved || '—', resolved > 0 ? 'pos' : 'neu');
+    set('sPending',  pend || '—',     pend > 0 ? 'warn' : 'neu');
+    set('sWR',       paperWR,         resolved > 0 ? (wins/resolved >= .52 ? 'pos' : 'neg') : 'neu');
+    set('sPnl',      total > 0 ? `${sign}$${totalPnl.toFixed(2)}` : '—',
+        totalPnl > 0 ? 'pos' : totalPnl < 0 ? 'neg' : 'neu');
+    set('sEV',       avgEV != null ? avgEV.toFixed(4) : '—',
+        avgEV != null ? (avgEV > 0 ? 'pos' : 'neg') : 'neu');
+    set('sApiOk',    apiPct != null ? apiPct.toFixed(0)+'%' : '—',
+        apiPct != null ? (apiPct >= 80 ? 'pos' : 'warn') : 'neu');
+}
+function set(id, txt, cls) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = txt;
+    el.className = 'val ' + cls;
+}
+
+// ── Perf table ─────────────────────────────────────────────────────────
+function sortPerf(key) {
+    if (perfSort.key === key) perfSort.asc = !perfSort.asc;
+    else { perfSort.key = key; perfSort.asc = false; }
+    // Update arrow UI
+    document.querySelectorAll('.sort-arrow').forEach(a => { a.textContent = ''; a.classList.remove('active'); });
+    const arr = document.getElementById('pa-' + key);
+    if (arr) { arr.textContent = perfSort.asc ? '▲' : '▼'; arr.classList.add('active'); }
+    renderPerf();
+}
+
+function renderPerf() {
+    const sorted = [...allPerf].sort((a, b) => {
+        const av = a[perfSort.key] ?? (perfSort.asc ? Infinity : -Infinity);
+        const bv = b[perfSort.key] ?? (perfSort.asc ? Infinity : -Infinity);
+        return perfSort.asc ? (av > bv ? 1 : -1) : (av < bv ? 1 : -1);
+    });
+
+    document.getElementById('perfBody').innerHTML = sorted.length > 0
+        ? sorted.map(r => {
+            const grey   = r.n_resolved === 0 ? 'opacity:.5;' : '';
+            const dirCls = r.direction === 'UP' ? 'badge-up' : 'badge-dn';
+            const wrHtml = r.paper_wr != null
+                ? `<span class="wr-chip ${r.paper_wr >= 55 ? 'wr-good' : 'wr-bad'}">${r.paper_wr.toFixed(1)}%</span>`
+                : '<span style="color:#8892b0">—</span>';
+            const evCls  = r.avg_ev_per_dollar == null ? 'ev-neu' : r.avg_ev_per_dollar > 0 ? 'ev-pos' : 'ev-neg';
+            const roiCls = r.roi_kelly_pct == null ? 'ev-neu' : r.roi_kelly_pct > 0 ? 'ev-pos' : 'ev-neg';
+            const pnlSign = (r.total_pnl_kelly || 0) >= 0 ? '+' : '';
+            return `<tr style="${grey}">
+                <td><span class="sid">${r.dragon_id}</span></td>
+                <td style="color:#8892b0">${r.tf}</td>
+                <td><span class="badge ${dirCls}">${r.direction}</span></td>
+                <td style="color:#f59e0b">${r.n_trades}</td>
+                <td style="color:#8892b0">${r.n_resolved}</td>
+                <td>${wrHtml}</td>
+                <td style="color:#cdd6f4">${fmt(r.avg_entry_price, 4)}</td>
+                <td class="${r.avg_prob_edge > 0 ? 'ev-pos' : 'ev-neg'}">${fmt(r.avg_prob_edge, 4)}</td>
+                <td class="${evCls}">${fmt(r.avg_ev_per_dollar, 4)}</td>
+                <td class="${roiCls}">${r.roi_kelly_pct != null ? r.roi_kelly_pct.toFixed(1)+'%' : '—'}</td>
+                <td class="${(r.total_pnl_kelly||0) >= 0 ? 'ev-pos' : 'ev-neg'}">${pnlSign}$${((r.total_pnl_kelly)||0).toFixed(2)}</td>
+            </tr>`;
+        }).join('')
+        : '<tr><td colspan="11" class="no-data">No resolved trades yet — data appears once signals fire and markets resolve.</td></tr>';
+}
+
+// ── Trades table ───────────────────────────────────────────────────────
+function renderTrades() {
+    document.getElementById('tradesBody').innerHTML = allTrades.length > 0
+        ? allTrades.map((t, i) => {
+            const dt      = fmtTs(t.logged_at);
+            const dirCls  = t.direction === 'UP' ? 'badge-up' : 'badge-dn';
+            const win     = fmtWindow(t.window_start, t.window_end);
+            const btc     = t.btc_price_entry ? '$'+Math.round(t.btc_price_entry).toLocaleString() : '—';
+            const upP     = t.up_price_entry != null ? t.up_price_entry.toFixed(4) : '—';
+            const dnP     = t.dn_price_entry != null ? t.dn_price_entry.toFixed(4) : '—';
+            const entryP  = t.entry_price != null ? t.entry_price.toFixed(4) : (t.api_error ? `<span style="color:#ff8888;font-size:11px">${t.api_error}</span>` : '—');
+            const evCls   = t.ev_per_dollar == null ? 'ev-neu' : t.ev_per_dollar > 0 ? 'ev-pos' : 'ev-neg';
+            const kelly   = t.kelly_stake != null ? '$'+t.kelly_stake.toFixed(2) : '—';
+            let outHtml, pnlHtml;
+            if (t.outcome === 'WIN')       { outHtml = '<span class="badge badge-win">WIN</span>'; }
+            else if (t.outcome === 'LOSS') { outHtml = '<span class="badge badge-loss">LOSS</span>'; }
+            else                           { outHtml = '<span class="badge badge-pend">⏳</span>'; }
+            if (t.pnl_kelly != null && t.outcome != null) {
+                if (t.kelly_stake === 0 || t.kelly_stake == null) {
+                    pnlHtml = '<span style="color:#8892b0;font-size:11px">no bet (neg edge)</span>';
+                } else {
+                    const s = t.pnl_kelly >= 0 ? '+' : '';
+                    pnlHtml = `<span style="color:${t.pnl_kelly>=0?'#00e676':'#ff4444'};font-weight:700">${s}$${t.pnl_kelly.toFixed(2)}</span>`;
+                }
+            } else {
+                pnlHtml = '<span style="color:#8892b0">pending</span>';
+            }
+            return `<tr style="cursor:pointer" onclick="showTrade(${i})" title="Click for full detail">
+                <td style="color:#8892b0;font-size:11px">${dt}</td>
+                <td><span class="sid">${t.dragon_id}</span></td>
+                <td style="color:#8892b0">${t.tf}</td>
+                <td><span class="badge ${dirCls}">${t.direction}</span></td>
+                <td style="color:#8892b0;font-size:11px">${win}</td>
+                <td style="color:#58a6ff;font-variant-numeric:tabular-nums">${btc}</td>
+                <td style="color:#00e676;font-variant-numeric:tabular-nums">${upP}</td>
+                <td style="color:#ff6b35;font-variant-numeric:tabular-nums">${dnP}</td>
+                <td style="color:#cdd6f4;font-variant-numeric:tabular-nums">${entryP}</td>
+                <td style="color:#8892b0">${fmtElapsed(t.seconds_into_window)}</td>
+                <td class="${evCls}">${t.ev_per_dollar != null ? t.ev_per_dollar.toFixed(4) : '—'}</td>
+                <td style="color:#cdd6f4">${kelly}</td>
+                <td>${outHtml}</td>
+                <td>${pnlHtml}</td>
+            </tr>`;
+        }).join('')
+        : '<tr><td colspan="14" class="no-data">No Polymarket trades logged yet. Trades appear the first time a signal fires while the server is running.</td></tr>';
+}
+
+// ── Trade detail modal ─────────────────────────────────────────────────
+function showTrade(i) {
+    const t = allTrades[i];
+    if (!t) return;
+
+    document.getElementById('mdTitle').textContent =
+        `${t.dragon_id} · ${t.tf} ${t.direction} · ${fmtTsPlain(t.logged_at)}`;
+
+    document.getElementById('mdUp').textContent    = t.up_price_entry != null ? t.up_price_entry.toFixed(4) : '—';
+    document.getElementById('mdDn').textContent    = t.dn_price_entry != null ? t.dn_price_entry.toFixed(4) : '—';
+    document.getElementById('mdEntry').textContent = t.entry_price != null ? t.entry_price.toFixed(4) : '—';
+    document.getElementById('mdBtc').textContent   = t.btc_price_entry ? '$'+Math.round(t.btc_price_entry).toLocaleString() : '—';
+
+    // Color the entry token by direction
+    const entryEl = document.getElementById('mdEntry');
+    entryEl.style.color = t.direction === 'UP' ? '#00e676' : '#ff6b35';
+
+    document.getElementById('mdFiredUtc').textContent = fmtTsPlain(t.logged_at);
+    document.getElementById('mdFiredIst').textContent = toIST(t.logged_at);
+    document.getElementById('mdSlug').textContent   = t.slug || '—';
+    document.getElementById('mdWindow').textContent = fmtWindow(t.window_start, t.window_end);
+    const elap = fmtElapsed(t.seconds_into_window);
+    document.getElementById('mdSecs').textContent   = elap !== '—' ? elap + ' into window' : '—';
+    document.getElementById('mdWR').textContent     = t.signal_wr != null ? (t.signal_wr*100).toFixed(1)+'%' : '—';
+
+    const edgeEl = document.getElementById('mdEdge');
+    edgeEl.textContent = t.prob_edge != null ? t.prob_edge.toFixed(4) : '—';
+    edgeEl.style.color = t.prob_edge > 0 ? '#00e676' : t.prob_edge < 0 ? '#ff4444' : '#cdd6f4';
+
+    const evEl = document.getElementById('mdEV');
+    evEl.textContent = t.ev_per_dollar != null ? t.ev_per_dollar.toFixed(4) : '—';
+    evEl.style.color = t.ev_per_dollar > 0 ? '#00e676' : t.ev_per_dollar < 0 ? '#ff4444' : '#cdd6f4';
+
+    document.getElementById('mdKelly').textContent = t.kelly_stake != null && t.kelly_stake > 0
+        ? '$'+t.kelly_stake.toFixed(2)
+        : t.kelly_stake === 0 ? 'No bet (neg edge)' : '—';
+
+    // API error banner
+    const errEl = document.getElementById('mdApiErr');
+    if (t.api_error) {
+        errEl.textContent = '⚠ API error: ' + t.api_error;
+        errEl.style.display = 'block';
+    } else {
+        errEl.style.display = 'none';
+    }
+
+    // Outcome
+    const ob = document.getElementById('mdOutcomeBar');
+    ob.className = 'outcome-bar ' + (t.outcome === 'WIN' ? 'win' : t.outcome === 'LOSS' ? 'loss' : 'pend');
+    document.getElementById('mdOutcome').textContent = t.outcome === 'WIN' ? '✅ WIN' : t.outcome === 'LOSS' ? '❌ LOSS' : '⏳ Pending';
+    const pnlEl = document.getElementById('mdPnl');
+    if (t.pnl_kelly != null && t.outcome != null) {
+        if (!t.kelly_stake || t.kelly_stake === 0) {
+            pnlEl.textContent = 'No bet placed (negative edge)';
+            pnlEl.style.color = '#8892b0';
+        } else {
+            const s = t.pnl_kelly >= 0 ? '+' : '';
+            pnlEl.textContent = `Kelly P&L: ${s}$${t.pnl_kelly.toFixed(2)}`;
+            pnlEl.style.color = t.pnl_kelly >= 0 ? '#00e676' : '#ff4444';
+        }
+    } else {
+        pnlEl.textContent = 'Resolution pending…';
+        pnlEl.style.color = '#8892b0';
+    }
+
+    // Polymarket link
+    const linkEl = document.getElementById('mdPmLink');
+    if (t.slug) {
+        linkEl.href = `https://polymarket.com/event/${t.slug}`;
+        linkEl.style.display = 'inline';
+    } else {
+        linkEl.style.display = 'none';
+    }
+
+    document.getElementById('pmModal').classList.add('open');
+}
+
+function closeModal() {
+    document.getElementById('pmModal').classList.remove('open');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// ── Boot ───────────────────────────────────────────────────────────────
+loadAll();
+setInterval(loadAll, 60000);
+</script>
+</body>
+</html>

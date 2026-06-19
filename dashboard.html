@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<title>🐉 Dragon Command Center</title>
+<style>
+:root {
+  --bg:         #0d1117;
+  --bg2:        #161b22;
+  --bg3:        #21262d;
+  --border:     #30363d;
+  --text:       #e6edf3;
+  --muted:      #8b949e;
+  --green:      #00e676;
+  --red:        #ff4444;
+  --yellow:     #ffd700;
+  --blue:       #58a6ff;
+  --heat-muted: #4a5568;
+  --heat-amber: #ff8c00;
+  --heat-yellow:#ffd700;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 13px;
+  min-height: 100vh;
+}
+
+/* ── HEADER ───────────────────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  background: var(--bg2);
+  border-bottom: 2px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+}
+.header-left  { display: flex; align-items: center; gap: 14px; }
+.logo         { font-size: 1.05rem; font-weight: 700; letter-spacing: -.02em; }
+.conn-row     { display: flex; align-items: center; gap: 5px; }
+.conn-dot     { width: 8px; height: 8px; border-radius: 50%; background: #555; transition: all .3s; }
+.conn-dot.live{ background: var(--green); box-shadow: 0 0 7px var(--green); }
+.conn-label   { font-size: .7rem; color: var(--muted); }
+
+.price-block  { text-align: center; }
+.price-main   { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; transition: color .3s; }
+.price-up     { color: var(--green); }
+.price-dn     { color: var(--red); }
+.price-neutral{ color: var(--text); }
+.price-sub    { font-size: .68rem; color: var(--muted); margin-top: 1px; }
+
+.header-right {
+  text-align: right;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.nav-btn {
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: var(--bg3);
+  color: var(--text);
+  text-decoration: none;
+  font-size: .8rem;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  transition: all .2s;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.nav-btn:hover {
+  background: var(--border);
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.nav-chart:hover {
+  color: var(--green);
+  border-color: var(--green);
+}
+.nav-analytics:hover {
+  color: var(--yellow);
+  border-color: var(--yellow);
+}
+.nav-pm { color: #a78bfa; border-color: rgba(167,139,250,.3); }
+.nav-pm:hover { color: #a78bfa; border-color: #a78bfa; }
+.nav-momentum { color: #00e676; border-color: rgba(0,230,118,.3); }
+.nav-momentum:hover { color: #00e676; border-color: #00e676; }
+.session-badge{
+  display: inline-block; font-size: .68rem; font-weight: 700;
+  padding: 2px 8px; border-radius: 10px;
+  background: rgba(88,166,255,.15); color: var(--blue);
+  text-transform: uppercase; letter-spacing: .05em;
+}
+.time-label   { font-size: .68rem; color: var(--muted); margin-top: 3px; }
+
+/* ── Live volume chip ─────────────────────────────────────────── */
+.live-vol-wrap {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+}
+.live-vol-label { font-size: .6rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.live-vol-chip {
+  display: flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 8px;
+  background: var(--bg3); border: 1px solid var(--border);
+  font-size: .78rem; font-weight: 700;
+  transition: background .3s, border-color .3s, color .3s;
+}
+.live-vol-chip.vol-hot  { background: rgba(0,230,118,.1);  border-color: var(--green);  color: var(--green); }
+.live-vol-chip.vol-warm { background: rgba(255,140,0,.1);  border-color: var(--heat-amber); color: var(--heat-amber); }
+.live-vol-chip.vol-norm { background: var(--bg3);          border-color: var(--border); color: var(--muted); }
+.live-vol-bar-wrap {
+  width: 60px; height: 3px; background: var(--bg3); border-radius: 2px; overflow: hidden;
+}
+.live-vol-bar { height: 100%; border-radius: 2px; transition: width .4s, background .4s; }
+
+/* ── INDICATOR STRIP ──────────────────────────────────────── */
+.strip {
+  display: flex;
+  gap: 8px;
+  padding: 8px 20px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.strip::-webkit-scrollbar { display: none; }
+.tf-box {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--bg3); border-radius: 7px;
+  padding: 6px 12px; white-space: nowrap; flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+.tf-label {
+  font-size: .65rem; font-weight: 700; padding: 2px 6px;
+  border-radius: 4px; background: var(--border); color: var(--text);
+}
+.tf-stat  { font-size: .72rem; color: var(--muted); }
+.tf-stat b{ color: var(--text); }
+.tf-stat abbr { text-decoration: none; cursor: help; border-bottom: 1px dotted var(--muted); }
+.streak-up  { color: var(--green) !important; }
+.streak-dn  { color: var(--red)   !important; }
+
+/* ── DRAGON GRID ──────────────────────────────────────────── */
+.section-title {
+  padding: 12px 20px 4px;
+  font-size: .7rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .1em; color: var(--muted);
+}
+.family-section {
+  margin-bottom: 4px;
+}
+.family-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px 6px;
+}
+.family-pip {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.family-label {
+  font-size: .72rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .09em;
+}
+.family-desc {
+  font-size: .68rem; color: var(--muted);
+}
+.family-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0 20px 6px;
+  opacity: .5;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+  padding: 8px 20px 16px;
+}
+
+/* ── DRAGON CARD ──────────────────────────────────────────── */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px;
+  transition: border-color .3s, box-shadow .3s;
+  position: relative;
+  overflow: hidden;
+}
+.card::before {
+  content: '';
+  position: absolute; top: 0; left: 0;
+  width: 3px; height: 100%;
+  background: var(--c);
+  opacity: .6;
+}
+.card.primed {
+  border-color: var(--yellow);
+  box-shadow: 0 0 12px rgba(255,215,0,.15);
+}
+.card.firing {
+  border-color: var(--c);
+  box-shadow: 0 0 18px rgba(120,120,120,.4);
+  animation: cardPulse 1.2s ease-in-out infinite;
+}
+@keyframes cardPulse {
+  0%,100% { box-shadow: 0 0 14px rgba(120,120,120,.3); }
+  50%      { box-shadow: 0 0 30px rgba(120,120,120,.5); }
+}
+@supports (color: color-mix(in srgb, red 40%, transparent)) {
+  .card.firing {
+    box-shadow: 0 0 18px color-mix(in srgb, var(--c) 40%, transparent);
+  }
+  @keyframes cardPulse {
+    0%,100% { box-shadow: 0 0 14px color-mix(in srgb, var(--c) 30%, transparent); }
+    50%      { box-shadow: 0 0 30px color-mix(in srgb, var(--c) 60%, transparent); }
+  }
+}
+
+.card-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 9px; }
+.did       { font-size: 1.25rem; font-weight: 800; color: var(--c); line-height: 1; }
+.cmeta     { flex: 1; }
+.cname     { font-size: .8rem; font-weight: 600; line-height: 1.3; }
+.csub      { font-size: .66rem; color: var(--muted); margin-top: 2px; }
+.cwr       { font-size: 1.05rem; font-weight: 700; color: var(--c); white-space: nowrap; }
+
+.badges    { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 9px; }
+.badge     { font-size: .62rem; font-weight: 700; padding: 2px 7px; border-radius: 9px; }
+.b-tf      { background: rgba(88,166,255,.12); color: var(--blue); }
+.b-up      { background: rgba(0,230,118,.12);  color: var(--green); }
+.b-dn      { background: rgba(255,68,68,.12);  color: var(--red); }
+.b-fam     { background: var(--bg3); color: var(--muted); }
+
+/* Conditions */
+.conds     { margin-bottom: 9px; }
+.cond-row  { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.cdot      { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; transition: background .2s; }
+.cdot.on   { background: var(--green); box-shadow: 0 0 4px var(--green); }
+.cdot.off  { background: var(--bg3); border: 1px solid var(--border); }
+.clabel    { font-size: .68rem; color: var(--muted); transition: color .2s; }
+.clabel.on { color: var(--text); }
+
+/* Progress */
+.prog-row  { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.prog-bar  { flex: 1; height: 3px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 2px; background: var(--heat-muted); transition: width .4s ease, background .3s ease; }
+.prog-txt  { font-size: .63rem; color: var(--muted); white-space: nowrap; }
+
+/* Loading skeleton shimmer */
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+.skel-line {
+  height: 8px; border-radius: 4px; margin-bottom: 6px;
+  background: linear-gradient(90deg,
+    var(--bg3) 25%, var(--border) 50%, var(--bg3) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+.skel-line.w60 { width: 60%; }
+.skel-line.w80 { width: 80%; }
+.skel-line.w45 { width: 45%; }
+
+/* Card state transitions */
+.card-state-enter {
+  animation: stateEnter .35s ease both;
+}
+@keyframes stateEnter {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Status chip */
+.chip      { display: inline-block; font-size: .63rem; font-weight: 700; padding: 2px 8px; border-radius: 9px; text-transform: uppercase; letter-spacing: .04em; }
+.chip-wait { background: var(--bg3); color: var(--muted); }
+.chip-primed{ background: rgba(255,215,0,.15); color: var(--yellow); }
+.chip-fire { background: var(--bg3); color: var(--c); border: 1px solid var(--c); }
+@supports (color: color-mix(in srgb, red 20%, transparent)) {
+  .chip-fire { background: color-mix(in srgb, var(--c) 20%, transparent); border: none; }
+}
+
+/* ── ALERT PANEL ──────────────────────────────────────────── */
+.alerts-wrap {
+  margin: 0 20px 24px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.alerts-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 14px;
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+  font-size: .75rem; font-weight: 700;
+}
+.alert-count { font-size: .65rem; padding: 1px 7px; border-radius: 9px; background: var(--border); color: var(--muted); }
+.alerts-body { max-height: 220px; overflow-y: auto; }
+.alert-item  {
+  display: grid;
+  grid-template-columns: 54px 1fr 60px 52px 80px;
+  gap: 8px; align-items: center;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--bg3);
+  font-size: .73rem;
+  cursor: pointer;
+}
+.alert-item:hover { background: rgba(167,139,250,.06); }
+.astrength {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.astrength-val {
+  font-size: .63rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.astrength-bar {
+  width: 36px; height: 3px;
+  background: var(--bg3);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.astrength-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--yellow);
+}
+.alert-item:last-child { border-bottom: none; }
+.atime  { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .68rem; }
+.aname  { font-weight: 600; }
+.adir-up{ color: var(--green); font-weight: 700; }
+.adir-dn{ color: var(--red);   font-weight: 700; }
+.aprice { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.alert-new { animation: flashRow .6s ease; }
+@keyframes flashRow {
+  0%   { background: rgba(255,255,255,.07); }
+  100% { background: transparent; }
+}
+.no-alerts { padding: 16px; color: var(--muted); font-size: .75rem; text-align: center; }
+
+/* ── CONFLUENCE BANNER ────────────────────────────────────── */
+.confluence-banner {
+  margin: 0 20px 16px;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, rgba(255,215,0,.12), rgba(88,166,255,.08));
+  border: 1px solid rgba(255,215,0,.3);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: confluenceSlide .5s ease;
+  transition: opacity .6s ease;
+}
+.confluence-banner.hiding {
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes confluenceSlide {
+  from { transform: translateY(-10px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+.confluence-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: .8rem;
+  width: 100%;
+}
+.confluence-icon {
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+.confluence-text {
+  color: var(--text);
+  flex-grow: 1;
+}
+
+/* ── PM SIGNAL DETAIL DRAWER ─────────────────────────────── */
+#pmDrawer {
+  position: fixed; inset: 0; z-index: 8000;
+  background: rgba(0,0,0,.72);
+  display: none; align-items: center; justify-content: center;
+}
+#pmDrawer.open { display: flex; }
+#pmPanel {
+  background: #0f1424; border: 1px solid #1e2749; border-radius: 10px;
+  width: 92vw; max-width: 560px; max-height: 88vh;
+  overflow-y: auto; padding: 22px; position: relative;
+  box-shadow: 0 8px 40px rgba(0,0,0,.7);
+}
+#pmPanel .pd-close {
+  position: absolute; top: 12px; right: 14px;
+  background: none; border: none; color: var(--muted);
+  font-size: 18px; cursor: pointer; padding: 4px 8px;
+}
+#pmPanel .pd-close:hover { color: #fff; }
+#pmPanel .pd-title { font-size: 15px; font-weight: 700; color: #a78bfa; margin-bottom: 14px; }
+.pd-pricebar {
+  display: flex; gap: 20px; align-items: center;
+  background: #1a1f3a; border-radius: 6px; padding: 11px 14px;
+  margin-bottom: 12px;
+}
+.pd-pricebar .pp { display: flex; flex-direction: column; gap: 2px; }
+.pd-pricebar .pp-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.pd-pricebar .pp-val { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pd-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+}
+.pd-item { background: #161b2e; border-radius: 5px; padding: 9px 11px; }
+.pd-item .pi-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3px; }
+.pd-item .pi-val { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pd-outcome {
+  margin-top: 12px; padding: 10px 14px; border-radius: 6px;
+  display: flex; align-items: center; gap: 12px;
+  border: 1px solid var(--border);
+}
+.pd-outcome.win  { background: rgba(0,230,118,.08); border-color: rgba(0,230,118,.3); }
+.pd-outcome.loss { background: rgba(255,68,68,.08);  border-color: rgba(255,68,68,.3); }
+.pd-outcome.pend { background: rgba(139,148,158,.05); }
+.pd-outcome .po-lbl { font-size: 16px; font-weight: 700; }
+.pd-pmlink { margin-top: 12px; font-size: 11px; }
+.pd-pmlink a { color: #a78bfa; text-decoration: none; }
+.pd-pmlink a:hover { text-decoration: underline; }
+.pd-loading { color: var(--muted); font-size: 12px; padding: 16px 0; text-align: center; }
+.pd-nopm { color: var(--muted); font-size: 12px; background: #1a1f3a; border-radius: 5px; padding: 10px 12px; }
+
+/* ── POLYMARKET HINT ──────────────────────────────────────── */
+.poly-toast {
+  position: fixed; bottom: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px 16px;
+  max-width: 320px; z-index: 999;
+  box-shadow: 0 4px 20px rgba(0,0,0,.5);
+  display: none;
+}
+.poly-toast.show { display: block; animation: slideUp .3s ease; }
+@keyframes slideUp {
+  from { transform: translateY(12px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+.toast-head { font-size: .8rem; font-weight: 700; margin-bottom: 6px; }
+.toast-body { font-size: .73rem; color: var(--muted); line-height: 1.5; }
+.toast-close{ float: right; cursor: pointer; color: var(--muted); font-size: .8rem; }
+
+/* ── STALE-DATA / CONNECTION BANNER ───────────────────────── */
+.stale-banner {
+  display: none;
+  padding: 7px 20px;
+  background: rgba(255,68,68,.14);
+  border-bottom: 1px solid rgba(255,68,68,.4);
+  color: var(--red);
+  font-size: .72rem; font-weight: 600;
+  text-align: center;
+}
+.stale-banner.show { display: block; }
+
+/* ── REGIME / SQUEEZE CHIPS IN STRIP ──────────────────────── */
+.tf-chip {
+  font-size: .58rem; font-weight: 700; padding: 1px 6px;
+  border-radius: 8px; letter-spacing: .03em; white-space: nowrap;
+}
+.rv-low    { background: rgba(0,230,118,.15); color: var(--green); }
+.rv-elev   { background: rgba(255,215,0,.15); color: var(--yellow); }
+.rv-high   { background: rgba(255,68,68,.15); color: var(--red); }
+.sqz-chip  { background: rgba(88,166,255,.15); color: var(--blue); }
+.tf-count  { font-size: .6rem; color: var(--muted); margin-left: 6px; }
+
+/* ── STREAK PIPS ──────────────────────────────────────────── */
+.pips { display: inline-flex; gap: 2px; vertical-align: middle; }
+.pip  { width: 5px; height: 9px; border-radius: 1px; background: var(--bg); }
+.pip.up { background: var(--green); }
+.pip.dn { background: var(--red); }
+
+/* ── CONDITION STRENGTH METER ─────────────────────────────── */
+.cond-row  { align-items: center; }
+.cmeter    { flex: 1; height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+.cmeter-fill { height: 100%; border-radius: 2px; transition: width .4s ease, background .3s; }
+.chint     { font-size: .6rem; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.clabel    { min-width: 96px; }
+
+/* ── LIVE WR vs BACKTEST ──────────────────────────────────── */
+.clive {
+  font-size: .62rem; color: var(--muted); margin-top: 6px;
+  display: flex; align-items: center; gap: 6px;
+}
+.clive b { color: var(--text); }
+.drift-up { color: var(--green); }
+.drift-dn { color: var(--red); }
+
+/* ── SPARKLINES + RSI GAUGE IN STRIP (#17 / #19) ──────────── */
+.spark { display: inline-block; vertical-align: middle; width: 56px; height: 16px; margin-right: 6px; }
+.rsi-gauge { display: inline-block; vertical-align: middle; width: 48px; height: 8px;
+  border-radius: 4px; position: relative; margin: 0 2px;
+  background: linear-gradient(90deg, var(--green) 0 30%, var(--muted) 30% 60%, var(--red) 60% 100%); }
+.rsi-gauge i { position: absolute; top: -2px; width: 2px; height: 12px; background: var(--text); border-radius: 1px; }
+
+/* ── HOVER TOOLTIPS (#20) ─────────────────────────────────── */
+.tip { position: relative; cursor: help; border-bottom: 1px dotted var(--muted); }
+.tip:hover::after {
+  content: attr(data-tip); position: absolute; bottom: 140%; left: 50%; transform: translateX(-50%);
+  background: var(--bg3); color: var(--text); border: 1px solid var(--border);
+  border-radius: 6px; padding: 6px 9px; font-size: .68rem; font-weight: 400;
+  white-space: normal; width: max-content; max-width: 220px; z-index: 200;
+  box-shadow: 0 4px 14px rgba(0,0,0,.5); line-height: 1.4;
+}
+
+/* ── BOARD SUMMARY (#26) ──────────────────────────────────── */
+.board-summary {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 8px 20px; background: var(--bg2); border-bottom: 1px solid var(--border);
+  font-size: .72rem; color: var(--muted);
+}
+.board-summary b { color: var(--text); }
+.bs-fire { color: var(--yellow); }
+
+/* ── FILTER CONTROLS (#27) ────────────────────────────────── */
+.filters { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.filter-chip {
+  font-size: .64rem; font-weight: 600; padding: 3px 9px; border-radius: 11px;
+  background: var(--bg3); color: var(--muted); border: 1px solid var(--border); cursor: pointer;
+}
+.filter-chip.active { background: var(--blue); color: #0d1117; border-color: var(--blue); }
+.card.hidden-by-filter { display: none; }
+
+/* ── PRIMED PINNING (#23) ─────────────────────────────────── */
+.card.firing { order: -2; }
+.card.primed { order: -1; }
+
+/* ── OUTCOME HISTORY DOTS (#25) ───────────────────────────── */
+.couts { display: flex; gap: 3px; margin-top: 6px; align-items: center; }
+.couts .lbl { font-size: .6rem; color: var(--muted); margin-right: 2px; }
+.odot { width: 7px; height: 7px; border-radius: 50%; background: var(--bg3); }
+.odot.win { background: var(--green); }
+.odot.loss { background: var(--red); }
+
+/* ── HEADER ICON BUTTONS (#31 / #39) ──────────────────────── */
+.icon-btn {
+  background: var(--bg3); color: var(--text); border: 1px solid var(--border);
+  border-radius: 4px; padding: 5px 9px; font-size: .82rem; cursor: pointer;
+}
+.icon-btn:hover { border-color: var(--blue); }
+
+/* ── LIGHT THEME (#31) ────────────────────────────────────── */
+[data-theme="light"] {
+  --bg: #f6f8fa; --bg2: #fff; --bg3: #eaeef2; --border: #d0d7de;
+  --text: #1f2328; --muted: #636c76; --heat-muted: #afb8c1;
+}
+
+/* ── REDUCED MOTION (#38) ─────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .card.firing { animation: none !important; }
+  .skel-line { animation: none; }
+  *, *::before, *::after { transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo">🐉 Dragon Command Center</div>
+    <div class="conn-row">
+      <div class="conn-dot" id="connDot"></div>
+      <span class="conn-label" id="connLabel">Connecting…</span>
+    </div>
+  </div>
+  <div class="price-block">
+    <div class="price-main price-neutral" id="priceMain">—</div>
+    <div class="price-sub" id="priceSub">BTC / USDT</div>
+  </div>
+  <div class="header-right">
+    <a href="/chart" class="nav-btn nav-chart" title="View Chart">📈 Chart</a>
+    <a href="/analytics" class="nav-btn nav-analytics" title="View Analytics">📊 Analytics</a>
+    <a href="/signals" class="nav-btn" style="color:#69ff47; border-color:rgba(105,255,71,.3);" title="View Signal History">📋 Signals</a>
+    <a href="/polymarket" class="nav-btn nav-pm" title="Polymarket Paper Trading">🎰 Polymarket</a>
+    <a href="/momentum" class="nav-btn nav-momentum" title="Momentum Strategies">⚡ Momentum</a>
+    <button class="icon-btn" id="soundBtn" title="Toggle alert sounds">🔊</button>
+    <button class="icon-btn" id="themeBtn" title="Toggle light/dark theme">🌙</button>
+    <!-- Live volume chip — updates on every 1m tick -->
+    <div class="live-vol-wrap" title="Live volume of forming 1m candle vs 20-bar average">
+      <span class="live-vol-label">live vol</span>
+      <div class="live-vol-chip vol-norm" id="liveVolChip">
+        <span id="liveVolText">—</span>
+        <div class="live-vol-bar-wrap"><div class="live-vol-bar" id="liveVolBar" style="width:0%;background:var(--muted)"></div></div>
+      </div>
+    </div>
+    <div class="session-badge" id="sessionBadge">—</div>
+    <div class="time-label"    id="timeLbl">—</div>
+  </div>
+</div>
+
+<!-- STALE DATA BANNER -->
+<div class="stale-banner" id="staleBanner">⚠ Data feed stale — attempting to reconnect…</div>
+
+<!-- INDICATOR STRIP -->
+<div class="strip" id="strip">
+  <div class="tf-box" title="5-minute timeframe indicators"><span class="tf-label">5m</span> <span class="spark" id="spark-5m"></span><span class="tf-stat" id="s5m">loading…</span></div>
+  <div class="tf-box" title="15-minute timeframe indicators"><span class="tf-label">15m</span><span class="spark" id="spark-15m"></span><span class="tf-stat" id="s15m">loading…</span></div>
+  <div class="tf-box" title="1-hour timeframe indicators"><span class="tf-label">1h</span> <span class="spark" id="spark-1h"></span><span class="tf-stat" id="s1h">loading…</span></div>
+</div>
+
+<!-- BOARD SUMMARY + FILTERS -->
+<div class="board-summary">
+  <span id="boardStat">Monitoring D1–D18</span>
+  <div class="filters" id="filters" style="margin-left:auto">
+    <span class="filter-chip active" data-filter="all">All</span>
+    <span class="filter-chip" data-filter="UP">▲ UP</span>
+    <span class="filter-chip" data-filter="DOWN">▼ DOWN</span>
+    <span class="filter-chip" data-filter="5m">5m</span>
+    <span class="filter-chip" data-filter="15m">15m</span>
+    <span class="filter-chip" data-filter="1h">1h</span>
+    <span class="filter-chip" data-filter="primed">Primed only</span>
+  </div>
+</div>
+
+<!-- DRAGON FAMILIES -->
+<div id="dragonFamilies">
+  <div class="family-section" id="fam-A">
+    <div class="family-header">
+      <div class="family-pip" style="background:#ff6b35"></div>
+      <span class="family-label" style="color:#ff6b35">Family A</span>
+      <span class="family-desc">Bearish Exhaustion · D1–D4</span>
+    </div>
+    <div class="family-divider"></div>
+    <div class="grid" id="grid-A"></div>
+  </div>
+  <div class="family-section" id="fam-B">
+    <div class="family-header">
+      <div class="family-pip" style="background:#00e5ff"></div>
+      <span class="family-label" style="color:#00e5ff">Family B</span>
+      <span class="family-desc">Bull Dip Buys · D5–D7</span>
+    </div>
+    <div class="family-divider"></div>
+    <div class="grid" id="grid-B"></div>
+  </div>
+  <div class="family-section" id="fam-C">
+    <div class="family-header">
+      <div class="family-pip" style="background:#69ff47"></div>
+      <span class="family-label" style="color:#69ff47">Family C</span>
+      <span class="family-desc">Regime Fades · D8–D9</span>
+    </div>
+    <div class="family-divider"></div>
+    <div class="grid" id="grid-C"></div>
+  </div>
+  <div class="family-section" id="fam-D">
+    <div class="family-header">
+      <div class="family-pip" style="background:#c77dff"></div>
+      <span class="family-label" style="color:#c77dff">Family D</span>
+      <span class="family-desc">Multi-Confluence · D10–D18</span>
+    </div>
+    <div class="family-divider"></div>
+    <div class="grid" id="grid-D"></div>
+  </div>
+</div>
+
+<!-- SNIPER SECTION (V2) -->
+<div class="section">
+  <div class="section-title">🎯 S1–S31 · Simple Sniper Setups</div>
+  <div class="family-header">
+    <span class="family-pip" style="background:#58a6ff;"></span>
+    <span class="family-label" style="color:#58a6ff;">S Signals</span>
+    <span class="family-desc">3-filter streak + session combos · 62–67% WR · 1.0× position sizing</span>
+  </div>
+  <div class="grid" id="sniperSGrid"></div>
+  <div class="family-divider"></div>
+
+  <div class="section-title">🔗 SC1–SC21 · Confluence Signals</div>
+  <div class="family-header">
+    <span class="family-pip" style="background:#c77dff;"></span>
+    <span class="family-label" style="color:#c77dff;">SC Signals</span>
+    <span class="family-desc">Compound 2–3 base conditions firing simultaneously · 62–67% WR</span>
+  </div>
+  <div class="grid" id="sniperSCGrid"></div>
+</div>
+
+<!-- CONFLUENCE BANNER -->
+<div class="confluence-banner" id="confluenceBanner" style="display:none; opacity:1;">
+  <div class="confluence-content">
+    <span class="confluence-icon">🌟</span>
+    <span class="confluence-text">
+      <strong id="confluenceCount">2</strong> Dragons aligned on <strong id="confluenceTF">15m</strong>
+      <span id="confluenceDir" style="font-weight:700">UP</span>
+      (avg strength: <span id="confluenceStrength">75</span>)
+    </span>
+  </div>
+</div>
+
+<!-- ALERTS -->
+<div class="alerts-wrap">
+  <div class="alerts-head">
+    📢 Signal Alerts
+    <span class="alert-count" id="alertCount">0</span>
+    <span style="margin-left:auto;font-size:.65rem;color:var(--muted)" id="lastScan">—</span>
+  </div>
+  <div class="alerts-body" id="alertBody">
+    <div class="no-alerts">Monitoring D1–D18 · No signals yet</div>
+  </div>
+</div>
+
+<!-- PM SIGNAL DETAIL DRAWER -->
+<div id="pmDrawer" onclick="if(event.target===this)closePmDrawer()">
+  <div id="pmPanel">
+    <button class="pd-close" onclick="closePmDrawer()">✕</button>
+    <div class="pd-title" id="pdTitle">Signal Detail</div>
+
+    <div class="pd-pricebar" id="pdPriceBar">
+      <div class="pp">
+        <div class="pp-lbl">↑ UP Token</div>
+        <div class="pp-val" id="pdUp" style="color:#00e676">—</div>
+      </div>
+      <div class="pp">
+        <div class="pp-lbl">↓ DN Token</div>
+        <div class="pp-val" id="pdDn" style="color:#ff6b35">—</div>
+      </div>
+      <div class="pp">
+        <div class="pp-lbl">Entry Token</div>
+        <div class="pp-val" id="pdEntry" style="color:#cdd6f4">—</div>
+      </div>
+      <div class="pp" style="margin-left:auto">
+        <div class="pp-lbl">BTC at Fire</div>
+        <div class="pp-val" id="pdBtc" style="color:#58a6ff">—</div>
+      </div>
+    </div>
+
+    <div class="pd-grid">
+      <div class="pd-item">
+        <div class="pi-lbl">Market Slug</div>
+        <div class="pi-val" id="pdSlug" style="font-size:11px;color:#a78bfa;word-break:break-all">—</div>
+      </div>
+      <div class="pd-item">
+        <div class="pi-lbl">Window (UTC)</div>
+        <div class="pi-val" id="pdWindow" style="font-size:12px">—</div>
+      </div>
+      <div class="pd-item">
+        <div class="pi-lbl">Prob Edge</div>
+        <div class="pi-val" id="pdEdge">—</div>
+      </div>
+      <div class="pd-item">
+        <div class="pi-lbl">EV per Dollar</div>
+        <div class="pi-val" id="pdEV">—</div>
+      </div>
+      <div class="pd-item">
+        <div class="pi-lbl">Kelly Stake (virtual)</div>
+        <div class="pi-val" id="pdKelly">—</div>
+      </div>
+      <div class="pd-item">
+        <div class="pi-lbl">Secs Into Window</div>
+        <div class="pi-val" id="pdSecs">—</div>
+      </div>
+    </div>
+
+    <div id="pdApiErr" style="display:none;padding:8px 10px;border-radius:5px;background:rgba(255,68,68,.1);border:1px solid rgba(255,68,68,.3);font-size:11px;color:#ff8888;margin-bottom:10px;"></div>
+
+    <div class="pd-outcome pend" id="pdOutcome">
+      <span class="po-lbl" id="pdOutLbl">⏳ Pending resolution</span>
+      <span id="pdPnl" style="font-size:12px;color:var(--muted)"></span>
+    </div>
+
+    <div class="pd-pmlink" id="pdPmLink" style="display:none">
+      <a id="pdLink" href="#" target="_blank">🔗 Open this market on Polymarket →</a>
+    </div>
+
+    <div class="pd-loading" id="pdLoading" style="display:none">Fetching Polymarket data…</div>
+    <div class="pd-nopm" id="pdNoPm" style="display:none">No Polymarket trade logged for this signal yet. Trades are captured when the signal fires while the server is running and the Polymarket API responds.</div>
+  </div>
+</div>
+
+<!-- POLYMARKET TOAST -->
+<div class="poly-toast" id="polyToast">
+  <span class="toast-close" onclick="document.getElementById('polyToast').classList.remove('show')">✕</span>
+  <div class="toast-head" id="toastHead">—</div>
+  <div class="toast-body" id="toastBody">—</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// Dragon definitions — single source of truth from /api/dragons
+// ═══════════════════════════════════════════════════════════════
+let D = {};   // populated by loadDragonMeta() before cards are built
+
+async function loadDragonMeta() {
+  try {
+    const res = await fetch('/api/dragons');
+    const meta = await res.json();
+    const map = {};
+    for (const [id, d] of Object.entries(meta)) {
+      map[id] = {
+        name: d.name, tf: d.tf, dir: d.direction, fam: d.family,
+        wr: d.wr, n: d.n, kelly: d.kelly_bet, c: d.color,
+      };
+    }
+    D = map;
+  } catch (e) {
+    console.error('Failed to load /api/dragons', e);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Sniper definitions (V2) — S1-S31 + SC1-SC21
+// ═══════════════════════════════════════════════════════════════
+const SNIPERS = {
+  // S1-S31: Simple Sniper Signals
+  S1:  { name: 'Deep Bull Streak VWAP Undercut', tf: '15m', dir: 'UP', wr: 0.650, n: 143, c: '#58a6ff' },
+  S2:  { name: 'Reversal Tuesday Above-50 Fade', tf: '15m', dir: 'DOWN', wr: 0.667, n: 93, c: '#ff6b35' },
+  S3:  { name: 'NY Session VWAP Top Fade', tf: '15m', dir: 'DOWN', wr: 0.660, n: 97, c: '#ff6b35' },
+  S4:  { name: '1H Bear Panic RSI Neutral', tf: '1h', dir: 'UP', wr: 0.657, n: 70, c: '#58a6ff' },
+  S5:  { name: 'Monday Deep Oversold Bounce', tf: '1h', dir: 'UP', wr: 0.655, n: 55, c: '#58a6ff' },
+  S6:  { name: '1H Squeeze Breakout VWAP Fade', tf: '1h', dir: 'DOWN', wr: 0.655, n: 58, c: '#ff6b35' },
+  S7:  { name: 'NY Session Bull Dip Reversal', tf: '1h', dir: 'UP', wr: 0.642, n: 67, c: '#58a6ff' },
+  S8:  { name: 'Wednesday VWAP Undercut Snap', tf: '1h', dir: 'UP', wr: 0.649, n: 37, c: '#58a6ff' },
+  S9:  { name: 'Above-50 RSI Deep Exhaustion Fade', tf: '15m', dir: 'DOWN', wr: 0.631, n: 233, c: '#ff6b35' },
+  S10: { name: 'Extended 5+ Green Above-50 Exhaustion', tf: '15m', dir: 'DOWN', wr: 0.635, n: 469, c: '#ff6b35' },
+  S11: { name: 'Bear Regime Above-50 Extended Fade', tf: '15m', dir: 'DOWN', wr: 0.633, n: 147, c: '#ff6b35' },
+  S12: { name: 'London Session VWAP Flush', tf: '15m', dir: 'UP', wr: 0.621, n: 124, c: '#58a6ff' },
+  S13: { name: 'Tuesday Bull Regime Dip', tf: '15m', dir: 'UP', wr: 0.626, n: 123, c: '#58a6ff' },
+  S15: { name: 'Above-50 BB Bounce Confluence', tf: '15m', dir: 'UP', wr: 0.639, n: 144, c: '#58a6ff' },
+  S16: { name: 'Bull Regime RSI Oversold Vol Play', tf: '15m', dir: 'UP', wr: 0.629, n: 205, c: '#58a6ff' },
+  S17: { name: 'Extended Streak VWAP Top Vol Play', tf: '15m', dir: 'DOWN', wr: 0.645, n: 189, c: '#ff6b35' },
+  S18: { name: 'Vol Spike ATR Contraction Reversal', tf: '15m', dir: 'UP', wr: 0.672, n: 58, c: '#58a6ff' },
+  S19: { name: '1H Bull Regime Squeeze Break', tf: '1h', dir: 'UP', wr: 0.667, n: 33, c: '#58a6ff' },
+  S20: { name: 'Dead Zone Above-50 Exhaustion Fade', tf: '1h', dir: 'DOWN', wr: 0.650, n: 40, c: '#ff6b35' },
+  S21: { name: 'Thursday Above-50 Exhaustion Fade', tf: '1h', dir: 'DOWN', wr: 0.649, n: 37, c: '#ff6b35' },
+  S22: { name: 'NY Afternoon Above-50 Fade', tf: '15m', dir: 'DOWN', wr: 0.637, n: 80, c: '#ff6b35' },
+  S23: { name: 'NY Session Above-50 Exhaustion', tf: '15m', dir: 'DOWN', wr: 0.635, n: 107, c: '#ff6b35' },
+  S24: { name: 'RSI Neutral VWAP Proximity BB', tf: '15m', dir: 'UP', wr: 0.632, n: 57, c: '#58a6ff' },
+  S25: { name: 'Wednesday VWAP Top Extended Fade', tf: '1h', dir: 'DOWN', wr: 0.632, n: 57, c: '#ff6b35' },
+  S26: { name: 'Dead Zone Bull Regime Reversal', tf: '1h', dir: 'UP', wr: 0.632, n: 38, c: '#58a6ff' },
+  S27: { name: 'Extended 5+ Green VWAP Fade', tf: '1h', dir: 'DOWN', wr: 0.630, n: 46, c: '#ff6b35' },
+  S28: { name: 'Friday VWAP Undercut 4+ Reds', tf: '15m', dir: 'UP', wr: 0.629, n: 97, c: '#58a6ff' },
+  S29: { name: 'Thursday Extended Streak VWAP Fade', tf: '15m', dir: 'DOWN', wr: 0.628, n: 137, c: '#ff6b35' },
+  S30: { name: 'Thursday VWAP Top 4+ Green Fade', tf: '1h', dir: 'DOWN', wr: 0.623, n: 53, c: '#ff6b35' },
+  S31: { name: 'Deep Oversold 5+ Red RSI Play', tf: '1h', dir: 'UP', wr: 0.621, n: 29, c: '#58a6ff' },
+
+  // SC1-SC21: Compound Confluence Signals
+  SC1:  { name: 'BB+RSI+MA Confluence Breakout', tf: '5m', dir: 'UP', wr: 0.667, n: 162, c: '#c77dff' },
+  SC2:  { name: 'Vol Spike RSI Capitulation Reversal', tf: '5m', dir: 'UP', wr: 0.667, n: 24, c: '#c77dff' },
+  SC3:  { name: 'BB Bull Streak MA Dbl Touch Confluence', tf: '5m', dir: 'UP', wr: 0.663, n: 83, c: '#c77dff' },
+  SC4:  { name: 'Above-50 BB Low Vol Confluence', tf: '15m', dir: 'UP', wr: 0.655, n: 29, c: '#c77dff' },
+  SC5:  { name: 'Low Vol ATR + MA Dbl Touch Confluence', tf: '15m', dir: 'UP', wr: 0.655, n: 29, c: '#c77dff' },
+  SC6:  { name: 'BB Asian Low Sweep Confluence', tf: '5m', dir: 'UP', wr: 0.655, n: 55, c: '#c77dff' },
+  SC7:  { name: 'Asian + Swing Low Sweep Confluence', tf: '1h', dir: 'UP', wr: 0.653, n: 101, c: '#c77dff' },
+  SC8:  { name: 'Vol Spike + ATR Capitulation Confluence', tf: '5m', dir: 'UP', wr: 0.652, n: 23, c: '#c77dff' },
+  SC9:  { name: 'BB RSI Swing Low Sweep Confluence', tf: '5m', dir: 'UP', wr: 0.650, n: 20, c: '#c77dff' },
+  SC10: { name: 'Above BB Bear RSI Extended Confluence', tf: '15m', dir: 'DOWN', wr: 0.647, n: 51, c: '#c77dff' },
+  SC11: { name: 'Above-50 BB ATR Confluence', tf: '15m', dir: 'UP', wr: 0.644, n: 90, c: '#c77dff' },
+  SC12: { name: 'BB Low Vol ATR Confluence', tf: '15m', dir: 'UP', wr: 0.641, n: 106, c: '#c77dff' },
+  SC13: { name: 'Bear Vol Extended Streak Confluence', tf: '15m', dir: 'DOWN', wr: 0.641, n: 64, c: '#c77dff' },
+  SC14: { name: 'Above-50 BB Streak Confluence', tf: '15m', dir: 'UP', wr: 0.639, n: 144, c: '#c77dff' },
+  SC15: { name: 'RSI ATR Swing Low Confluence', tf: '5m', dir: 'UP', wr: 0.636, n: 22, c: '#c77dff' },
+  SC16: { name: 'RSI MA Dbl Touch Confluence', tf: '15m', dir: 'UP', wr: 0.636, n: 99, c: '#c77dff' },
+  SC17: { name: 'BB RSI Vol Spike Confluence', tf: '5m', dir: 'UP', wr: 0.633, n: 60, c: '#c77dff' },
+  SC18: { name: 'BB Low Vol Streak Confluence', tf: '15m', dir: 'UP', wr: 0.630, n: 243, c: '#c77dff' },
+  SC19: { name: 'RSI Low Vol Streak Confluence', tf: '15m', dir: 'UP', wr: 0.629, n: 205, c: '#c77dff' },
+  SC20: { name: 'Above BB Asian High Sweep Confluence', tf: '15m', dir: 'DOWN', wr: 0.625, n: 32, c: '#c77dff' },
+  SC21: { name: 'Above-50 BB Streak Confluence', tf: '1h', dir: 'UP', wr: 0.620, n: 50, c: '#c77dff' },
+};
+
+const COND_HUMAN = {
+  '4+ green candles':      '4+ green candles',
+  '3+ green candles':      '3+ green candles',
+  '4+ red candles':        '4+ red candles',
+  '3+ red candles':        '3+ red candles',
+  'vol rank < 30th pct':   'Vol rank < 30th pct',
+  'price above VWAP':      'Price above VWAP',
+  'price below VWAP':      'Price below VWAP',
+  'ATR contracting':       'ATR contracting',
+  'ATR elevated':          'ATR elevated',
+  'price above MA50':      'Price above MA50',
+  'BB squeeze (bw≤min)':   'BB squeeze (BW ≤ min)',
+  'bear regime (<MA200)':  'Bear regime (< MA200)',
+  'bull regime (>MA200)':  'Bull regime (> MA200)',
+  'Thursday only':         'Thursday only',
+  'Monday only':           'Monday only',
+  'RSI 30–40':             'RSI 30–40',
+  'RSI 60–70':             'RSI 60–70',
+  'price below lower BB':  'Price below lower BB',
+  'RSI < 40':              'RSI < 40',
+  'RSI < 30':              'RSI < 30 (deep oversold)',
+  'VWAP established (>1h)': 'VWAP established (>1h into day)',
+};
+
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const SESSIONS = {
+  asian:'🌏 Asian', lon_open:'🇬🇧 London Open', london:'🇬🇧 London',
+  ny_open:'🗽 NY Open', ny:'🗽 NY', ny_aft:'🗽 NY Aft', dead:'🌙 Off-Hours'
+};
+
+// Session boundaries in UTC hours → used for the "time left in session" countdown
+const SESSION_END = {
+  asian:8, lon_open:9, london:13, ny_open:14, ny:17, ny_aft:20, dead:24
+};
+function sessionCountdown(session) {
+  const end = SESSION_END[session]; if (end == null) return '';
+  const now = new Date();
+  const mins = (end - now.getUTCHours()) * 60 - now.getUTCMinutes();
+  if (mins <= 0 || mins > 600) return '';
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return h ? `${h}h${m}m left` : `${m}m left`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Per-condition depth (0–1) + human "distance to fire" hint.
+// Computed client-side from the live candle so each condition shows
+// a partial-fill meter and how far it is from satisfying the rule.
+// ═══════════════════════════════════════════════════════════════
+function condDepth(key, met, c) {
+  const clamp = x => Math.max(0, Math.min(1, x));
+  const sk = c.streak ?? 0, rsi = c.rsi14, vrank = c.vrank, vd = c.vwapd_pct;
+  switch (key) {
+    case '4+ green candles': return { depth: clamp((sk - 3) / 3), hint: met ? '' : `+${sk}→+4` };
+    case '3+ green candles': return { depth: clamp((sk - 2) / 3), hint: met ? '' : `+${sk}→+3` };
+    case '4+ red candles':   return { depth: clamp((-sk - 3) / 3), hint: met ? '' : `${sk}→-4` };
+    case '3+ red candles':   return { depth: clamp((-sk - 2) / 3), hint: met ? '' : `${sk}→-3` };
+    case 'vol rank < 30th pct':
+      return { depth: vrank != null ? clamp((30 - vrank) / 30 + (met ? 0.0001 : 0)) : (met?1:0),
+               hint: vrank != null && !met ? `${Math.round(vrank)}pct→<30` : '' };
+    case 'price above VWAP': return { depth: clamp((vd) / 0.5), hint: met ? '' : `${vd.toFixed(2)}%→>0.1` };
+    case 'price below VWAP': return { depth: clamp((-vd) / 0.5), hint: met ? '' : `${vd.toFixed(2)}%→<-0.1` };
+    case 'RSI 30–40': return { depth: rsi != null && rsi >= 30 && rsi < 40 ? 1 : clamp(1 - Math.abs(rsi - 35) / 15),
+                               hint: met ? '' : `RSI ${rsi}→30–40` };
+    case 'RSI 60–70': return { depth: rsi != null && rsi >= 60 && rsi < 70 ? 1 : clamp(1 - Math.abs(rsi - 65) / 15),
+                               hint: met ? '' : `RSI ${rsi}→60–70` };
+    case 'RSI < 40':  return { depth: rsi != null ? clamp((45 - rsi) / 20) : 0, hint: met ? '' : `RSI ${rsi}→<40` };
+    case 'RSI < 30':  return { depth: rsi != null ? clamp((35 - rsi) / 20) : 0, hint: met ? '' : `RSI ${rsi}→<30` };
+    case 'price below lower BB': return { depth: met ? 1 : clamp(1 - (c.pctb ?? .5)), hint: met ? '' : `%B ${c.pctb}` };
+    case 'BB squeeze (bw≤min)':  return { depth: met ? 1 : clamp(1 - ((c.bw - c.bwmin) / (c.bwmin + 1e-6))),
+                                          hint: met ? '' : 'near squeeze' };
+    default: return { depth: met ? 1 : 0, hint: '' };   // binary conditions (regime, day, MA50, ATR)
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// State
+// ═══════════════════════════════════════════════════════════════
+let prevPrice   = 0;
+let sessionHigh = 0;
+let sessionLow  = Infinity;
+let alerts      = [];
+let livePerf    = {};          // dragon_id → { live_wr_1h, n_signals }
+const tfCandle  = {};          // tf → latest candle (for per-condition depth)
+let lastTickTs  = 0;           // for stale-feed detection
+
+// ═══════════════════════════════════════════════════════════════
+// Audio — Web Audio API, no external files
+// ═══════════════════════════════════════════════════════════════
+let audioCtx = null;
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function tone(freq, dur=.15, type='sine', vol=.25, delay=0) {
+  try {
+    const ctx = getAudio();
+    const osc = ctx.createOscillator();
+    const g   = ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+    g.gain.setValueAtTime(vol, ctx.currentTime + delay);
+    g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + delay + dur);
+    osc.start(ctx.currentTime + delay);
+    osc.stop(ctx.currentTime + delay + dur + .01);
+  } catch(e) {}
+}
+function soundFire(dir) {
+  if (!soundEnabled) return;
+  if (dir === 'UP') {
+    tone(440, .12, 'sine', .3, 0);
+    tone(554, .12, 'sine', .3, .1);
+    tone(659, .18, 'sine', .3, .2);
+  } else {
+    tone(659, .12, 'sine', .3, 0);
+    tone(554, .12, 'sine', .3, .1);
+    tone(440, .18, 'sine', .3, .2);
+  }
+}
+function soundPrimed() { if (soundEnabled) tone(880, .07, 'sine', .12); }
+document.addEventListener('click', () => {
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}, { once: true });
+
+// ═══════════════════════════════════════════════════════════════
+// Build Dragon cards
+// ═══════════════════════════════════════════════════════════════
+function buildCards() {
+  const grids = {
+    A: document.getElementById('grid-A'),
+    B: document.getElementById('grid-B'),
+    C: document.getElementById('grid-C'),
+    D: document.getElementById('grid-D'),
+  };
+  for (const g of Object.values(grids)) g.innerHTML = '';
+
+  for (const [id, d] of Object.entries(D)) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = 'card-' + id;
+    card.style.setProperty('--c', d.c);
+
+    const dirBadge = d.dir === 'UP'
+      ? '<span class="badge b-up">↑ UP</span>'
+      : '<span class="badge b-dn">↓ DOWN</span>';
+
+    card.innerHTML = `
+      <div class="card-head">
+        <div class="did">${id}</div>
+        <div class="cmeta">
+          <div class="cname">${d.name}</div>
+          <div class="csub">Family ${d.fam} · ${d.tf} · n=${d.n}</div>
+        </div>
+        <div class="cwr">${(d.wr*100).toFixed(1)}%</div>
+      </div>
+      <div class="badges">
+        <span class="badge b-tf">${d.tf}</span>
+        ${dirBadge}
+        <span class="badge b-fam">Fam ${d.fam}</span>
+      </div>
+      <div class="conds" id="conds-${id}">
+        <div class="skel-line w80"></div>
+        <div class="skel-line w60"></div>
+        <div class="skel-line w45"></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-bar"><div class="prog-fill" id="prog-${id}" style="width:0%"></div></div>
+        <div class="prog-txt" id="ptxt-${id}">0/—</div>
+      </div>
+      <div id="chip-${id}"><span class="chip chip-wait">● Waiting</span></div>
+      <div class="clive" id="clive-${id}">live —</div>
+      <div class="couts" id="couts-${id}"></div>
+    `;
+    card.dataset.dir = d.dir;
+    card.dataset.tf  = d.tf;
+    const targetGrid = grids[d.fam];
+    if (targetGrid) targetGrid.appendChild(card);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Build Sniper card skeletons (V2) — called once at startup
+// ═══════════════════════════════════════════════════════════════
+function buildSniperCards() {
+  const sGrid  = document.getElementById('sniperSGrid');
+  const scGrid = document.getElementById('sniperSCGrid');
+  if (sGrid)  sGrid.innerHTML  = '';
+  if (scGrid) scGrid.innerHTML = '';
+
+  for (const [id, sniper] of Object.entries(SNIPERS)) {
+    const parent = id.startsWith('SC') ? scGrid : sGrid;
+    if (!parent) continue;
+
+    const card = document.createElement('div');
+    card.id        = 'sniper-' + id;
+    card.className = 'card';
+    card.style.setProperty('--c', sniper.c);
+    card.dataset.dir = sniper.dir;
+    card.dataset.tf  = sniper.tf;
+
+    const dirBadge = sniper.dir === 'UP'
+      ? '<span class="badge b-up">↑ UP</span>'
+      : '<span class="badge b-dn">↓ DOWN</span>';
+    const famLabel = id.startsWith('SC') ? 'SC' : 'S';
+
+    card.innerHTML = `
+      <div class="card-head">
+        <div class="did">${id}</div>
+        <div class="cmeta">
+          <div class="cname">${sniper.name}</div>
+          <div class="csub">${famLabel} Signal · ${sniper.tf} · n=${sniper.n}</div>
+        </div>
+        <div class="cwr">${(sniper.wr*100).toFixed(1)}%</div>
+      </div>
+      <div class="badges">
+        <span class="badge b-tf">${sniper.tf}</span>
+        ${dirBadge}
+        <span class="badge b-fam">${famLabel}</span>
+      </div>
+      <div class="conds" id="sconds-${id}">
+        <div class="skel-line w80"></div>
+        <div class="skel-line w60"></div>
+        <div class="skel-line w45"></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-bar">
+          <div class="prog-fill" id="sprog-${id}" style="width:0%"></div>
+        </div>
+        <div class="prog-txt" id="sptxt-${id}">0/—</div>
+      </div>
+      <div id="schip-${id}"><span class="chip chip-wait">● Waiting</span></div>
+    `;
+    parent.appendChild(card);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Update a Dragon card
+// ═══════════════════════════════════════════════════════════════
+const _wasFired  = {};
+const _wasPrimed = {};
+
+function updateCard(id, s) {
+  const { fired, met, total, conditions } = s;
+  const d      = D[id]; if (!d) return;
+  const card   = document.getElementById('card-' + id); if (!card) return;
+  const primed = !fired && total > 0 && met === total - 1;
+
+  // Detect state change BEFORE updating tracked state
+  const stateChanged = (fired !== _wasFired[id]) || (primed !== _wasPrimed[id]);
+
+  // Sounds on state change
+  if (fired && !_wasFired[id])   soundFire(d.dir);
+  if (primed && !_wasPrimed[id]) soundPrimed();
+  _wasFired[id]  = fired;
+  _wasPrimed[id] = primed;
+
+  // Card class
+  card.classList.remove('firing','primed');
+  if (fired)        card.classList.add('firing');
+  else if (primed)  card.classList.add('primed');
+
+  // Track board state for the summary (#26) + primed filter (#23/#27)
+  dragonState[id] = { fired, primed, met, total, dir: d.dir, tf: d.tf };
+  renderSummary();
+  applyCardFilter(id);
+
+  // Conditions: per-condition strength meter + distance-to-fire hint
+  if (conditions) {
+    const cand = tfCandle[d.tf];
+    const html = Object.entries(conditions).map(([k,v]) => {
+      const { depth, hint } = cand ? condDepth(k, v, cand) : { depth: v?1:0, hint: '' };
+      const pctW = Math.round((v ? 1 : depth) * 100);
+      const col  = v ? 'var(--green)' : depth >= 0.66 ? 'var(--heat-amber)' : 'var(--heat-muted)';
+      return `
+      <div class="cond-row">
+        <div class="cdot ${v?'on':'off'}"></div>
+        <div class="clabel ${v?'on':''}">${COND_HUMAN[k]||k}</div>
+        <div class="cmeter"><div class="cmeter-fill" style="width:${pctW}%;background:${col}"></div></div>
+        <div class="chint">${hint}</div>
+      </div>`;
+    }).join('');
+    const condsEl = document.getElementById('conds-' + id);
+    condsEl.innerHTML = html;
+    if (stateChanged) {
+      condsEl.classList.remove('card-state-enter');
+      void condsEl.offsetWidth; // force reflow
+      condsEl.classList.add('card-state-enter');
+    }
+  }
+
+  // Progress bar with heat coloring
+  const pct = total > 0 ? met / total * 100 : 0;
+  const fill = document.getElementById('prog-' + id);
+  fill.style.width = pct + '%';
+
+  // Heat coloring based on completion percentage
+  let heatColor;
+  if      (pct >= 100) heatColor = 'var(--c)';
+  else if (pct >= 75)  heatColor = 'var(--heat-amber)';
+  else if (pct >= 50)  heatColor = 'var(--heat-yellow)';
+  else                 heatColor = 'var(--heat-muted)';
+  fill.style.background = heatColor;
+
+  document.getElementById('ptxt-' + id).textContent = `${met}/${total}`;
+
+  // Chip with entrance animation on state change
+  let chip;
+  if (fired)       chip = `<span class="chip chip-fire">🔥 FIRING</span>`;
+  else if (primed) chip = `<span class="chip chip-primed">⚡ PRIMED ${met}/${total}</span>`;
+  else             chip = `<span class="chip chip-wait">● ${met}/${total} conditions</span>`;
+  const chipEl = document.getElementById('chip-' + id);
+  chipEl.innerHTML = chip;
+
+  if (stateChanged && (fired || primed)) {
+    const span = chipEl.firstElementChild;
+    if (span) {
+      span.classList.remove('card-state-enter');
+      void span.offsetWidth; // force reflow
+      span.classList.add('card-state-enter');
+    }
+  }
+
+  renderLiveWR(id);
+}
+
+// Update Sniper card with Dragon-style UI (V2)
+function updateSniperCard(id, s) {
+  const card = document.getElementById('sniper-' + id);
+  if (!card) {
+    // Fallback: create card if buildSniperCards() wasn't called (shouldn't happen)
+    const sniper = SNIPERS[id]; if (!sniper) return;
+    const parent = document.getElementById(id.startsWith('SC') ? 'sniperSCGrid' : 'sniperSGrid');
+    if (!parent) return;
+    const dirBadge = sniper.dir === 'UP'
+      ? '<span class="badge b-up">↑ UP</span>'
+      : '<span class="badge b-dn">↓ DOWN</span>';
+    const famLabel = id.startsWith('SC') ? 'SC' : 'S';
+    const newCard = document.createElement('div');
+    newCard.id = 'sniper-' + id;
+    newCard.className = 'card';
+    newCard.style.setProperty('--c', sniper.c);
+    newCard.dataset.dir = sniper.dir;
+    newCard.dataset.tf  = sniper.tf;
+    newCard.innerHTML = `
+      <div class="card-head">
+        <div class="did">${id}</div>
+        <div class="cmeta">
+          <div class="cname">${sniper.name}</div>
+          <div class="csub">${famLabel} Signal · ${sniper.tf} · n=${sniper.n}</div>
+        </div>
+        <div class="cwr">${(sniper.wr*100).toFixed(1)}%</div>
+      </div>
+      <div class="badges">
+        <span class="badge b-tf">${sniper.tf}</span>
+        ${dirBadge}
+        <span class="badge b-fam">${famLabel}</span>
+      </div>
+      <div class="conds" id="sconds-${id}"></div>
+      <div class="prog-row">
+        <div class="prog-bar"><div class="prog-fill" id="sprog-${id}" style="width:0%"></div></div>
+        <div class="prog-txt" id="sptxt-${id}">0/—</div>
+      </div>
+      <div id="schip-${id}"><span class="chip chip-wait">● Waiting</span></div>
+    `;
+    parent.appendChild(newCard);
+  }
+
+  // ── Live state update ─────────────────────────────────────────────────────
+  const el     = document.getElementById('sniper-' + id); if (!el) return;
+  const { fired, met, total, conditions } = s;
+  const pct    = total > 0 ? met / total : 0;
+  const primed = !fired && total > 0 && met === total - 1;
+
+  el.classList.remove('firing', 'primed');
+  if (fired)        el.classList.add('firing');
+  else if (primed)  el.classList.add('primed');
+
+  // Progress bar with heat color
+  const progFill = document.getElementById('sprog-' + id);
+  const progTxt  = document.getElementById('sptxt-' + id);
+  if (progFill) {
+    const heatColor =
+      pct >= 1.0  ? 'var(--c)' :
+      pct >= 0.66 ? 'var(--heat-amber)' :
+      pct >= 0.33 ? 'var(--heat-yellow)' :
+                    'var(--heat-muted)';
+    progFill.style.width      = (pct * 100) + '%';
+    progFill.style.background = heatColor;
+  }
+  if (progTxt && total > 0) progTxt.textContent = `${met}/${total}`;
+
+  // Status chip
+  const chipEl = document.getElementById('schip-' + id);
+  if (chipEl) {
+    if (fired)        chipEl.innerHTML = `<span class="chip chip-fire">🎯 FIRED</span>`;
+    else if (primed)  chipEl.innerHTML = `<span class="chip chip-primed">● Primed</span>`;
+    else              chipEl.innerHTML = `<span class="chip chip-wait">● Waiting</span>`;
+  }
+
+  // Condition dots (Dragon-style)
+  const condsEl = document.getElementById('sconds-' + id);
+  if (condsEl && conditions) {
+    condsEl.innerHTML = Object.entries(conditions).map(([k, v]) => `
+      <div class="cond-row">
+        <div class="cdot ${v ? 'on' : 'off'}"></div>
+        <div class="clabel ${v ? 'on' : ''}">${k}</div>
+      </div>
+    `).join('');
+  }
+}
+
+// Live win-rate vs backtest baseline on each card
+function renderLiveWR(id) {
+  const el = document.getElementById('clive-' + id);
+  const d  = D[id]; if (!el || !d) return;
+  const p  = livePerf[id];
+  const bt = (d.wr * 100).toFixed(1);
+  if (!p || p.live_wr_1h == null || !p.n_signals) {
+    el.innerHTML = `<span>bt ${bt}%</span><span style="color:var(--muted)">· live n=${p?.n_signals||0}</span>`;
+    return;
+  }
+  const live  = p.live_wr_1h;
+  const drift = live - d.wr * 100;
+  const cls   = drift >= 0 ? 'drift-up' : 'drift-dn';
+  const arrow = drift >= 0 ? '▲' : '▼';
+  el.innerHTML =
+    `<span>live <b>${live.toFixed(1)}%</b> (n=${p.n_signals})</span>` +
+    `<span>· bt ${bt}%</span>` +
+    `<span class="${cls}">${arrow}${Math.abs(drift).toFixed(1)}</span>`;
+}
+
+async function loadPerformance() {
+  try {
+    const res = await fetch('/api/performance');
+    const rows = await res.json();
+    livePerf = {};
+    for (const r of (rows || [])) livePerf[r.dragon_id] = r;
+    for (const id of Object.keys(D)) renderLiveWR(id);
+  } catch (e) { /* non-fatal */ }
+}
+
+// ── Board summary (#26) ───────────────────────────────────────
+const dragonState = {};
+function renderSummary() {
+  const vals = Object.values(dragonState);
+  if (!vals.length) return;
+  const firing = vals.filter(v => v.fired).length;
+  const primed = vals.filter(v => v.primed).length;
+  // "closest" = highest met/total among non-fired
+  let best = null;
+  for (const [id, v] of Object.entries(dragonState)) {
+    if (v.fired || !v.total) continue;
+    const r = v.met / v.total;
+    if (!best || r > best.r) best = { id, r, met: v.met, total: v.total };
+  }
+  const el = document.getElementById('boardStat');
+  if (!el) return;
+  el.innerHTML =
+    `<b class="bs-fire">${firing}</b> firing · <b>${primed}</b> primed` +
+    (best ? ` · closest <b>${best.id}</b> (${best.met}/${best.total})` : '');
+}
+
+// ── Outcome-history dots (#25) ────────────────────────────────
+async function loadOutcomes() {
+  try {
+    const res = await fetch('/api/signals');
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return;
+    const byDragon = {};
+    for (const r of rows) {                         // rows are newest-first
+      const oc = r.outcome_1h;
+      if (oc !== 'WIN' && oc !== 'LOSS') continue;
+      (byDragon[r.dragon_id] ||= []).push(oc);
+    }
+    for (const id of Object.keys(D)) {
+      const el = document.getElementById('couts-' + id);
+      if (!el) continue;
+      const recent = (byDragon[id] || []).slice(0, 10).reverse();
+      el.innerHTML = recent.length
+        ? `<span class="lbl">1h:</span>` + recent.map(o =>
+            `<span class="odot ${o === 'WIN' ? 'win' : 'loss'}"></span>`).join('')
+        : '';
+    }
+  } catch (e) { /* non-fatal */ }
+}
+
+// ── Filters (#23 / #27) ───────────────────────────────────────
+let activeFilter = 'all';
+function cardMatches(id) {
+  if (activeFilter === 'all') return true;
+  const s = dragonState[id] || {}, d = D[id] || {};
+  if (activeFilter === 'primed') return !!(s.primed || s.fired);
+  if (activeFilter === 'UP' || activeFilter === 'DOWN') return d.dir === activeFilter;
+  return d.tf === activeFilter;   // timeframe filters
+}
+function applyCardFilter(id) {
+  const card = document.getElementById('card-' + id);
+  if (card) card.classList.toggle('hidden-by-filter', !cardMatches(id));
+}
+function applyAllFilters() { for (const id of Object.keys(D)) applyCardFilter(id); }
+function initFilters() {
+  document.querySelectorAll('.filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      activeFilter = chip.dataset.filter;
+      applyAllFilters();
+    });
+  });
+}
+
+// ── Theme toggle (#31) ────────────────────────────────────────
+function initTheme() {
+  const saved = localStorage.getItem('dragonTheme') || 'dark';
+  if (saved === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  const btn = document.getElementById('themeBtn');
+  btn.textContent = saved === 'light' ? '☀️' : '🌙';
+  btn.addEventListener('click', () => {
+    const light = document.documentElement.getAttribute('data-theme') !== 'light';
+    document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
+    btn.textContent = light ? '☀️' : '🌙';
+    localStorage.setItem('dragonTheme', light ? 'light' : 'dark');
+  });
+}
+
+// ── Sound controls (#39) ──────────────────────────────────────
+let soundEnabled = localStorage.getItem('dragonSound') !== 'off';
+function initSound() {
+  const btn = document.getElementById('soundBtn');
+  btn.textContent = soundEnabled ? '🔊' : '🔇';
+  btn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    localStorage.setItem('dragonSound', soundEnabled ? 'on' : 'off');
+    btn.textContent = soundEnabled ? '🔊' : '🔇';
+    if (soundEnabled) tone(660, .1);   // confirmation blip
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Indicator strip
+// ═══════════════════════════════════════════════════════════════
+function streakPips(sk) {
+  const n = Math.min(Math.abs(sk), 6);
+  const cls = sk > 0 ? 'up' : sk < 0 ? 'dn' : '';
+  let pips = '';
+  for (let i = 0; i < n; i++) pips += `<span class="pip ${cls}"></span>`;
+  return `<span class="pips">${pips || '<span class="pip"></span>'}</span>`;
+}
+
+function rvChip(rv) {
+  if (rv == null) return '';
+  const cls = rv < 40 ? 'rv-low' : rv <= 85 ? 'rv-elev' : 'rv-high';
+  const lbl = rv < 40 ? 'CALM' : rv <= 85 ? 'ELEV' : 'PANIC';
+  return `<span class="tf-chip ${cls}" title="Realized-vol percentile (rolling 200-bar)">${lbl} ${Math.round(rv)}</span>`;
+}
+
+function updateStrip(tf, c) {
+  tfCandle[tf] = c;   // cache for per-condition depth meters
+  const id = { '5m':'s5m','15m':'s15m','1h':'s1h' }[tf];
+  const e  = document.getElementById(id); if (!e) return;
+
+  const sk  = c.streak;
+  const sc  = sk > 0 ? 'streak-up' : sk < 0 ? 'streak-dn' : '';
+  const ss  = sk > 0 ? `+${sk}` : `${sk}`;
+  const reg = c.bull ? '<b style="color:var(--green)">BULL</b>' : '<b style="color:var(--red)">BEAR</b>';
+  const vd  = c.vwapd_pct;
+  const vds = (vd >= 0 ? '+' : '') + vd.toFixed(2) + '%';
+  const vdc = vd >= 0 ? 'var(--green)' : 'var(--red)';
+  const squeeze = (c.bw != null && c.bwmin != null && c.bw <= c.bwmin)
+    ? '<span class="tf-chip sqz-chip" title="Bollinger width at rolling minimum">🔇 SQZ</span> ' : '';
+  const cd = sessionCountdown(c.session);
+
+  const rsiMark = Math.max(0, Math.min(100, c.rsi14 || 50));
+  const rsiGauge = `<span class="rsi-gauge" title="RSI ${c.rsi14}"><i style="left:${rsiMark}%"></i></span>`;
+
+  e.innerHTML =
+    `streak ${streakPips(sk)} <b class="${sc}">${ss}</b> &nbsp;` +
+    `<span class="tip" data-tip="Relative Strength Index (14). Dragons use the 30–40 and 60–70 bands.">RSI</span> <b>${c.rsi14}</b>${rsiGauge} &nbsp;` +
+    `<span class="tip" data-tip="Volume vs 20-bar average. 'Low volume' = bottom 30th percentile.">vol</span> <b>${c.vratio}×</b> &nbsp;` +
+    `<span class="tip" data-tip="Distance from the day's Volume-Weighted Average Price (resets at UTC midnight).">VWAP</span> <b style="color:${vdc}">${vds}</b> &nbsp;` +
+    `${reg} &nbsp;${rvChip(c.rv_pct)} ${squeeze}` +
+    `<span style="color:var(--muted)">${c.session} ${DAYS[c.dow]||''}</span>` +
+    (cd ? `<span class="tf-count">${cd}</span>` : '');
+
+  renderSpark(tf, c.price);
+
+  // Update session badge from 15m candle (most representative)
+  if (tf === '15m') {
+    document.getElementById('sessionBadge').textContent =
+      SESSIONS[c.session] || c.session;
+  }
+}
+
+// ── Sparklines (#17) ──────────────────────────────────────────
+const sparkData = { '5m': [], '15m': [], '1h': [] };
+function renderSpark(tf, price) {
+  const el = document.getElementById('spark-' + tf);
+  if (!el) return;
+  const arr = sparkData[tf];
+  if (price != null && (arr.length === 0 || arr[arr.length - 1] !== price)) arr.push(price);
+  if (arr.length > 40) arr.splice(0, arr.length - 40);
+  if (arr.length < 2) return;
+  const min = Math.min(...arr), max = Math.max(...arr), rng = (max - min) || 1;
+  const W = 56, H = 16;
+  const pts = arr.map((v, i) =>
+    `${(i / (arr.length - 1) * W).toFixed(1)},${(H - (v - min) / rng * (H - 2) - 1).toFixed(1)}`).join(' ');
+  const up = arr[arr.length - 1] >= arr[0];
+  el.innerHTML =
+    `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${pts}" ` +
+    `fill="none" stroke="${up ? 'var(--green)' : 'var(--red)'}" stroke-width="1.2"/></svg>`;
+}
+async function seedSparks() {
+  for (const tf of ['5m', '15m', '1h']) {
+    try {
+      const res = await fetch(`/api/candles/${tf}?limit=40`);
+      const rows = await res.json();
+      if (Array.isArray(rows)) {
+        sparkData[tf] = rows.map(r => +r.close).filter(Number.isFinite).slice(-40);
+        renderSpark(tf, null);
+      }
+    } catch (e) { /* non-fatal */ }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Price display
+// ═══════════════════════════════════════════════════════════════
+// Batch rapid tick writes into one DOM update per animation frame (#36)
+let _pendingPrice = null, _priceRAF = 0;
+function schedulePriceRender(p) {
+  _pendingPrice = p;
+  if (_priceRAF) return;
+  _priceRAF = requestAnimationFrame(() => {
+    _priceRAF = 0;
+    if (_pendingPrice != null) { setPrice(_pendingPrice); updatePriceSub(); }
+  });
+}
+
+function setPrice(p) {
+  const el = document.getElementById('priceMain');
+  el.textContent = '$' + p.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+  el.className = 'price-main ' + (p > prevPrice ? 'price-up' : p < prevPrice ? 'price-dn' : 'price-neutral');
+  prevPrice = p;
+}
+
+function updatePriceSub() {
+  const h = sessionHigh > 0         ? '$' + Math.round(sessionHigh).toLocaleString() : '—';
+  const l = sessionLow  < Infinity   ? '$' + Math.round(sessionLow ).toLocaleString() : '—';
+  document.getElementById('priceSub').textContent =
+    `BTC / USDT   H: ${h}   L: ${l}`;
+}
+
+// ── Live vol chip (updates per tick) ─────────────────────────
+let _lastLiveVratio = null;
+function updateLiveVol(vratio) {
+  if (vratio == null) return;
+  // Throttle DOM writes: skip if unchanged to 2dp
+  if (_lastLiveVratio !== null && Math.abs(vratio - _lastLiveVratio) < 0.01) return;
+  _lastLiveVratio = vratio;
+
+  const chip = document.getElementById('liveVolChip');
+  const text = document.getElementById('liveVolText');
+  const bar  = document.getElementById('liveVolBar');
+  if (!chip || !text || !bar) return;
+
+  text.textContent = vratio.toFixed(2) + '×';
+
+  // Color thresholds: ≥2× = hot (green), ≥1.5× = warm (amber), else muted
+  chip.classList.remove('vol-hot', 'vol-warm', 'vol-norm');
+  let barColor, barW;
+  if (vratio >= 2.0) {
+    chip.classList.add('vol-hot');
+    barColor = 'var(--green)';
+    barW = Math.min(100, vratio / 4 * 100);   // full bar at 4×
+  } else if (vratio >= 1.5) {
+    chip.classList.add('vol-warm');
+    barColor = 'var(--heat-amber)';
+    barW = Math.min(100, vratio / 4 * 100);
+  } else {
+    chip.classList.add('vol-norm');
+    barColor = 'var(--muted)';
+    barW = Math.min(100, vratio / 4 * 100);
+  }
+  bar.style.width    = barW.toFixed(1) + '%';
+  bar.style.background = barColor;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Alerts
+// ═══════════════════════════════════════════════════════════════
+function addAlert(sig) {
+  alerts.unshift(sig);
+  if (alerts.length > 60) alerts.pop();
+  renderAlerts();
+  showPolyToast(sig);
+}
+
+function renderAlerts() {
+  const body  = document.getElementById('alertBody');
+  const count = document.getElementById('alertCount');
+  count.textContent = alerts.length;
+  if (!alerts.length) {
+    body.innerHTML = '<div class="no-alerts">Monitoring D1–D18 · No signals yet</div>';
+    return;
+  }
+  body.innerHTML = alerts.map((s, i) => {
+    const dt    = new Date(s.ts * 1000);
+    const hhmm  = dt.toUTCString().slice(17,22);
+    const d     = D[s.dragon_id] || {};
+    const color = d.c || '#fff';
+    const dc    = s.direction === 'UP' ? 'adir-up' : 'adir-dn';
+    const da    = s.direction === 'UP' ? '↑ UP'    : '↓ DOWN';
+    const price = s.price ? '$' + Math.round(s.price).toLocaleString() : '—';
+
+    const str    = s.strength != null ? Math.round(s.strength) : null;
+    const strHtml = str != null
+      ? `<div class="astrength">
+           <div class="astrength-val">${str}</div>
+           <div class="astrength-bar"><div class="astrength-fill" style="width:${str}%"></div></div>
+         </div>`
+      : `<div class="astrength"><div class="astrength-val">—</div></div>`;
+
+    return `<div class="alert-item ${i===0?'alert-new':''}" onclick="showPmDrawer(${i})" title="Click to see Polymarket detail">
+      <div class="atime">${hhmm} UTC</div>
+      <div class="aname" style="color:${color}">${s.dragon_id} · ${s.name}</div>
+      <div class="${dc}">${da}</div>
+      ${strHtml}
+      <div class="aprice">${price}</div>
+    </div>`;
+  }).join('');
+}
+
+function showPolyToast(sig) {
+  const d    = D[sig.dragon_id] || {};
+  const tf   = sig.tf;
+  const dir  = sig.direction;
+  const mkt  = tf === '5m' ? '5-minute' : tf === '15m' ? '15-minute' : '1-hour';
+  document.getElementById('toastHead').textContent =
+    `🔥 ${sig.dragon_id} fired — Bet ${dir} on Polymarket`;
+  document.getElementById('toastBody').innerHTML =
+    `<b>${sig.name}</b><br>` +
+    `Market: <b>Polymarket BTC ${mkt} ${dir}</b><br>` +
+    `WR: <b>${(sig.wr*100).toFixed(1)}%</b> (n=${sig.n}) · Kelly: <b>$${sig.kelly_bet}</b>${sig.kelly_warning ? ' <span style="color:#ffaa00" title="Small sample (n<50): Kelly halved. Estimate may not hold live.">⚠</span>' : ''}<br>` +
+    `<span style="color:var(--muted);font-size:.65rem">Enter within 30s of market open</span>`;
+  const t = document.getElementById('polyToast');
+  t.classList.remove('show');
+  void t.offsetWidth;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 12000);
+}
+
+// ── PM Signal detail drawer ────────────────────────────────────────────
+function fmtWindow(ws, we) {
+  if (!ws) return '—';
+  const s = new Date(ws * 1000).toISOString().slice(11,16);
+  const e = new Date(we * 1000).toISOString().slice(11,16);
+  return `${s} – ${e} UTC`;
+}
+
+async function showPmDrawer(idx) {
+  const sig = alerts[idx];
+  if (!sig) return;
+
+  // Open drawer and show loading state
+  const drawer = document.getElementById('pmDrawer');
+  drawer.classList.add('open');
+  document.getElementById('pdTitle').textContent =
+    `${sig.icon || '🐉'} ${sig.dragon_id} · ${sig.name} · ${sig.tf} ${sig.direction}`;
+  document.getElementById('pdLoading').style.display = 'block';
+  document.getElementById('pdNoPm').style.display = 'none';
+  document.getElementById('pdPriceBar').style.display = 'none';
+  document.getElementById('pdPmLink').style.display = 'none';
+  // Reset fields
+  ['pdUp','pdDn','pdEntry','pdBtc','pdSlug','pdWindow','pdEdge','pdEV','pdKelly','pdSecs'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.textContent = '—';
+  });
+  document.getElementById('pdOutcome').className = 'pd-outcome pend';
+  document.getElementById('pdOutLbl').textContent = '⏳ Pending resolution';
+  document.getElementById('pdPnl').textContent = '';
+  document.getElementById('pdApiErr').style.display = 'none';
+
+  // Fetch PM trades for this dragon, find matching by ts
+  try {
+    const res = await fetch(`/api/polymarket?dragon_id=${encodeURIComponent(sig.dragon_id)}&limit=20`);
+    const trades = await res.json();
+
+    document.getElementById('pdLoading').style.display = 'none';
+
+    // Find the trade closest to sig.ts (within 120s)
+    const match = trades.sort((a,b) => Math.abs(a.logged_at - sig.ts) - Math.abs(b.logged_at - sig.ts))
+                        .find(t => Math.abs(t.logged_at - sig.ts) < 120);
+
+    if (!match) {
+      document.getElementById('pdNoPm').style.display = 'block';
+      return;
+    }
+
+    // Populate fields
+    document.getElementById('pdPriceBar').style.display = 'flex';
+    document.getElementById('pdUp').textContent    = match.up_price_entry != null ? match.up_price_entry.toFixed(4) : '—';
+    document.getElementById('pdDn').textContent    = match.dn_price_entry != null ? match.dn_price_entry.toFixed(4) : '—';
+    const entryEl = document.getElementById('pdEntry');
+    entryEl.textContent = match.entry_price != null ? match.entry_price.toFixed(4) : '—';
+    entryEl.style.color = match.direction === 'UP' ? 'var(--green)' : 'var(--red)';
+    document.getElementById('pdBtc').textContent   = match.btc_price_entry ? '$'+Math.round(match.btc_price_entry).toLocaleString() : '—';
+
+    document.getElementById('pdSlug').textContent   = match.slug || '—';
+    document.getElementById('pdWindow').textContent = fmtWindow(match.window_start, match.window_end);
+    document.getElementById('pdSecs').textContent   = match.seconds_into_window != null ? match.seconds_into_window+'s' : '—';
+
+    const edgeEl = document.getElementById('pdEdge');
+    edgeEl.textContent = match.prob_edge != null ? match.prob_edge.toFixed(4) : '—';
+    edgeEl.style.color = match.prob_edge > 0 ? 'var(--green)' : match.prob_edge < 0 ? 'var(--red)' : '';
+
+    const evEl = document.getElementById('pdEV');
+    evEl.textContent = match.ev_per_dollar != null ? match.ev_per_dollar.toFixed(4) : '—';
+    evEl.style.color = match.ev_per_dollar > 0 ? 'var(--green)' : match.ev_per_dollar < 0 ? 'var(--red)' : '';
+
+    document.getElementById('pdKelly').textContent = match.kelly_stake != null ? '$'+match.kelly_stake.toFixed(2) : '—';
+
+    // API error
+    const errEl = document.getElementById('pdApiErr');
+    if (match.api_error) {
+      errEl.textContent = '⚠ API error: ' + match.api_error;
+      errEl.style.display = 'block';
+    }
+
+    // Outcome
+    const ob = document.getElementById('pdOutcome');
+    ob.className = 'pd-outcome ' + (match.outcome === 'WIN' ? 'win' : match.outcome === 'LOSS' ? 'loss' : 'pend');
+    document.getElementById('pdOutLbl').textContent = match.outcome === 'WIN' ? '✅ WIN' : match.outcome === 'LOSS' ? '❌ LOSS' : '⏳ Pending resolution';
+    const pnlEl = document.getElementById('pdPnl');
+    if (match.pnl_flat != null) {
+      const s = match.pnl_flat >= 0 ? '+' : '';
+      pnlEl.textContent = `${s}$${match.pnl_flat.toFixed(2)} (flat $10)`;
+      pnlEl.style.color = match.pnl_flat >= 0 ? 'var(--green)' : 'var(--red)';
+    }
+
+    // Polymarket link
+    if (match.slug) {
+      const linkEl = document.getElementById('pdLink');
+      linkEl.href = `https://polymarket.com/event/${match.slug}`;
+      document.getElementById('pdPmLink').style.display = 'block';
+    }
+  } catch(e) {
+    document.getElementById('pdLoading').style.display = 'none';
+    document.getElementById('pdNoPm').style.display = 'block';
+  }
+}
+
+function closePmDrawer() {
+  document.getElementById('pmDrawer').classList.remove('open');
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePmDrawer(); });
+
+function showConfluence(msg) {
+  const banner = document.getElementById('confluenceBanner');
+
+  // Cancel any pending hide timer
+  if (banner._hideTimer) clearTimeout(banner._hideTimer);
+  if (banner._fadeTimer) clearTimeout(banner._fadeTimer);
+
+  // Reset opacity immediately, then show
+  banner.classList.remove('hiding');
+  banner.style.display = 'flex';
+
+  document.getElementById('confluenceCount').textContent = msg.count;
+  document.getElementById('confluenceTF').textContent = msg.tf;
+  document.getElementById('confluenceDir').textContent = msg.direction;
+  document.getElementById('confluenceDir').style.color =
+    msg.direction === 'UP' ? 'var(--green)' : 'var(--red)';
+  document.getElementById('confluenceStrength').textContent = msg.avg_strength;
+
+  // Start hide sequence after 8 seconds
+  banner._hideTimer = setTimeout(() => {
+    banner.classList.add('hiding');
+    banner._fadeTimer = setTimeout(() => {
+      banner.style.display = 'none';
+      banner.classList.remove('hiding');
+    }, 650);
+  }, 8000);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Clock
+// ═══════════════════════════════════════════════════════════════
+function tick() {
+  const now = new Date();
+  document.getElementById('timeLbl').textContent =
+    now.toUTCString().slice(17,25) + ' UTC';
+  // Stale-feed detection: no tick in >90s → warn the operator
+  // (only after at least one tick, so normal startup doesn't flash a warning)
+  const banner = document.getElementById('staleBanner');
+  const stale  = lastTickTs > 0 && (Date.now() - lastTickTs) > 90000;
+  banner.classList.toggle('show', stale);
+  if (stale)
+    banner.textContent = `⚠ Data feed stale — last tick ${Math.round((Date.now()-lastTickTs)/1000)}s ago, reconnecting…`;
+}
+setInterval(tick, 1000); tick();
+
+// Hydrate alert history from the DB so a refresh doesn't wipe the log
+async function hydrateAlerts() {
+  try {
+    const res = await fetch('/api/signals?limit=60');
+    const rows = await res.json();
+    if (Array.isArray(rows) && rows.length) {
+      alerts = rows.map(r => ({
+        ts: r.ts, dragon_id: r.dragon_id, name: r.name,
+        direction: r.direction, price: r.price, strength: r.strength,
+        wr: r.wr, tf: r.tf, kelly_bet: r.kelly_bet,
+      }));
+      renderAlerts();
+    }
+  } catch (e) { /* non-fatal */ }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// WebSocket
+// ═══════════════════════════════════════════════════════════════
+let ws, retryDelay = 1000;
+
+function connect() {
+  const _proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${_proto}://${location.host}/ws`);
+
+  ws.onopen = () => {
+    document.getElementById('connDot').classList.add('live');
+    document.getElementById('connLabel').textContent = 'Live';
+    retryDelay = 1000;
+  };
+
+  ws.onclose = ws.onerror = () => {
+    document.getElementById('connDot').classList.remove('live');
+    document.getElementById('connLabel').textContent = 'Reconnecting…';
+    setTimeout(connect, retryDelay);
+    retryDelay = Math.min(retryDelay * 2, 15000);
+  };
+
+  ws.onmessage = ({ data }) => {
+    let msg;
+    try { msg = JSON.parse(data); } catch(e) { return; }
+
+    switch (msg.type) {
+
+      case 'init':
+        // Candle strips first — caches tfCandle for the per-condition meters
+        for (const [tf, c] of Object.entries(msg.candles || {}))
+          updateStrip(tf, c);
+        // Dragon status for all TFs
+        for (const [id, s] of Object.entries(msg.dragons || {}))
+          updateCard(id, s);
+        // Sniper status for all TFs (V2)
+        for (const [id, s] of Object.entries(msg.snipers || {}))
+          updateSniperCard(id, s);
+        if (msg.candles?.['15m'])
+          setPrice(msg.candles['15m'].price);
+        document.getElementById('lastScan').textContent =
+          'Init ' + new Date().toUTCString().slice(17,22) + ' UTC';
+        break;
+
+      case 'tick':
+        lastTickTs = Date.now();
+        if (msg.high  && msg.high  > sessionHigh) sessionHigh = msg.high;
+        if (msg.low   && msg.low   < sessionLow)  sessionLow  = msg.low;
+        schedulePriceRender(msg.price);   // batched via rAF (#36)
+        updateLiveVol(msg.live_vratio);
+        break;
+
+      case 'dragon_status':
+        updateStrip(msg.tf, msg.candle);
+        for (const [id, s] of Object.entries(msg.status || {}))
+          updateCard(id, s);
+        document.getElementById('lastScan').textContent =
+          'Scanned ' + msg.tf + ' · ' + new Date().toUTCString().slice(17,22) + ' UTC';
+        break;
+
+      case 'signal':
+        addAlert(msg);
+        break;
+
+      case 'sniper_status':
+        updateStrip(msg.tf, msg.candle);
+        for (const [id, s] of Object.entries(msg.status || {}))
+          updateSniperCard(id, s);
+        break;
+
+      case 'sniper':
+        msg.icon = '🎯';  // Distinguish from Dragon signals
+        addAlert(msg);
+        break;
+
+      case 'confluence':
+        showConfluence(msg);
+        break;
+    }
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Boot
+// ═══════════════════════════════════════════════════════════════
+async function boot() {
+  initTheme();
+  initSound();
+  initFilters();
+  await loadDragonMeta();   // single source of truth before cards exist
+  buildCards();
+  buildSniperCards();       // pre-build all 53 sniper skeletons (V2)
+  connect();
+  hydrateAlerts();
+  seedSparks();
+  loadPerformance();
+  loadOutcomes();
+  setInterval(loadPerformance, 60000);   // refresh live WR every minute
+  setInterval(loadOutcomes, 60000);      // refresh outcome dots every minute
+}
+boot();
+</script>
+</body>
+</html>
